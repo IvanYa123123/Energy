@@ -1,0 +1,2969 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Спиральные потоки — Млечный Путь, Солнечная система и Лаборатория стока</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #020208; font-family: 'Segoe UI', sans-serif; color: #fff; }
+        
+        /* Переключатель окон (режимов) вверху экрана */
+        #mode-switcher {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            background: rgba(15, 20, 35, 0.92);
+            padding: 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            backdrop-filter: blur(10px);
+            z-index: 30;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.8);
+        }
+        .mode-tab {
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            padding: 8px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.25s;
+            text-align: center;
+        }
+        .mode-tab:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+        .mode-tab.active {
+            background: rgba(0, 229, 255, 0.2);
+            border-color: #00e5ff;
+            color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+        }
+
+        /* Левая панель управления (Основная модель и Лаборатория) */
+        #ui-panel, #lab-panel {
+            position: absolute; top: 20px; left: 20px;
+            background: rgba(15, 20, 35, 0.9);
+            padding: 18px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.18);
+            backdrop-filter: blur(10px);
+            width: 305px; max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+            z-index: 10;
+        }
+        #lab-panel {
+            display: none;
+            width: 355px;
+            border-color: rgba(0, 229, 255, 0.35);
+        }
+        #ui-panel::-webkit-scrollbar, #lab-panel::-webkit-scrollbar { width: 5px; }
+        #ui-panel::-webkit-scrollbar-thumb, #lab-panel::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.3); border-radius: 3px; }
+        #ui-panel h1, #lab-panel h1 { font-size: 18px; margin: 0 0 12px 0; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 10px; color: #00e5ff; }
+        
+        .control-group { margin-bottom: 14px; }
+        .control-group label { display: flex; align-items: center; cursor: pointer; font-size: 13px; margin-bottom: 7px; color: #ddd; transition: color 0.2s; }
+        .control-group label:hover { color: #fff; }
+        .control-group input[type="checkbox"] { margin-right: 10px; cursor: pointer; accent-color: #00e5ff; width: 15px; height: 15px; flex-shrink: 0; }
+        
+        .speed-control {
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 8px;
+            margin-bottom: 9px;
+        }
+        .speed-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #ddd;
+            margin-bottom: 4px;
+        }
+        .val-badge {
+            color: #00e5ff;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #00e5ff;
+            margin: 2px 0 5px 0;
+        }
+        .speed-presets {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+        .speed-presets button { padding: 5px 4px; font-size: 11px; text-align: center; }
+        .speed-presets button.active { background: #00e5ff; color: #000; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+        button {
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.6);
+            color: #00e5ff; padding: 8px 12px;
+            border-radius: 6px; cursor: pointer;
+            transition: all 0.25s; font-weight: 600;
+            text-align: left; font-size: 12.5px;
+        }
+        button:hover { background: #00e5ff; color: #000; }
+        button.primary-btn { background: rgba(0, 229, 255, 0.22); border-color: #00e5ff; }
+        button.active-choice { background: #00e5ff; color: #000; }
+        button.warn-btn { border-color: rgba(245, 158, 11, 0.7); color: #fbbf24; background: rgba(245, 158, 11, 0.12); }
+        button.warn-btn:hover, button.warn-btn.active-choice { background: #f59e0b; color: #000; }
+        button.danger-btn { border-color: rgba(239, 68, 68, 0.7); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+        button.danger-btn:hover { background: #ef4444; color: #fff; }
+        button.purple-btn { border-color: rgba(168, 85, 247, 0.75); color: #d8b4fe; background: rgba(168, 85, 247, 0.14); }
+        button.purple-btn:hover, button.purple-btn.active-choice { background: #a855f7; color: #fff; }
+        button.emerald-btn { border-color: rgba(16, 185, 129, 0.75); color: #6ee7b7; background: rgba(16, 185, 129, 0.14); }
+        button.emerald-btn:hover, button.emerald-btn.active-choice { background: #10b981; color: #000; }
+
+        /* Контейнер динамических настроек активной модели */
+        #lab-custom-ui { margin-top: 9px; }
+        .model-subpanel {
+            background: rgba(10, 15, 30, 0.92);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+        .model-subpanel.purple { border-color: rgba(168, 85, 247, 0.45); }
+        .model-subpanel.emerald { border-color: rgba(16, 185, 129, 0.45); }
+        .subpanel-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #d8b4fe;
+            margin-bottom: 7px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .model-subpanel.emerald .subpanel-title { color: #6ee7b7; }
+        .tool-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .tool-grid button { text-align: center; padding: 7px 6px; font-size: 11.5px; }
+        .tool-grid button.full-span { grid-column: span 2; }
+        .editor-actions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .editor-actions-row button { text-align: center; padding: 6px 8px; font-size: 11.5px; }
+
+        .phase-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .phase-step {
+            font-size: 11.5px;
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #94a3b8;
+            transition: all 0.25s;
+        }
+        .phase-step.active {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.65);
+            color: #ecfdf5;
+            font-weight: 600;
+        }
+        .phase-step.done {
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.28);
+        }
+
+        /* Индикатор заполнения «бака» Ничего в лаборатории */
+        .tank-box {
+            background: rgba(10, 14, 26, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 9px;
+        }
+        .tank-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 5px;
+        }
+        .tank-bar-bg {
+            width: 100%;
+            height: 9px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .tank-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00e5ff, #ef4444);
+            transition: width 0.12s linear;
+        }
+        .verdict-box {
+            background: rgba(15, 23, 42, 0.9);
+            border-left: 3px solid #00e5ff;
+            padding: 9px 11px;
+            border-radius: 0 8px 8px 0;
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: #cbd5e1;
+            margin-top: 10px;
+        }
+        .verdict-box strong { color: #fff; display: block; margin-bottom: 3px; font-size: 12.5px; }
+        .verdict-box.refuted { border-left-color: #ef4444; }
+        .verdict-box.magnetic { border-left-color: #a855f7; }
+        .verdict-box.emerald { border-left-color: #10b981; }
+
+        /* Выпадающий список планет */
+        .planet-nav-row { display: flex; gap: 6px; }
+        select#select-planet {
+            flex: 1;
+            background: rgba(15, 25, 45, 0.95);
+            border: 1px solid rgba(0, 229, 255, 0.6);
+            color: #00e5ff;
+            padding: 9px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.25s;
+        }
+        select#select-planet:hover, select#select-planet:focus {
+            background: rgba(0, 229, 255, 0.18);
+            border-color: #00e5ff;
+        }
+        select#select-planet option { background: #0f172a; color: #f8fafc; font-weight: 500; }
+        #btn-go-planet { padding: 9px 11px; text-align: center; flex-shrink: 0; }
+
+        .hint { font-size: 11px; color: #94a3b8; margin-top: 10px; line-height: 1.45; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; }
+
+        /* 3D-метки над объектами */
+        .scene-label {
+            color: #e2e8f0;
+            background: rgba(10, 15, 28, 0.78);
+            border: 1px solid rgba(0, 229, 255, 0.4);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 11px;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+        }
+        .planet-label {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-color: rgba(255, 255, 255, 0.28);
+            color: #f8fafc;
+        }
+        .moon-label {
+            font-size: 9px;
+            padding: 1px 5px;
+            border-color: rgba(250, 204, 21, 0.35);
+            color: #fef08a;
+            background: rgba(10, 15, 28, 0.72);
+        }
+
+        /* Карточка пошагового гида */
+        #tour-card {
+            display: none;
+            position: absolute; bottom: 24px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 20, 35, 0.94);
+            border: 1px solid #00e5ff;
+            border-radius: 12px;
+            padding: 18px 22px;
+            width: 460px; max-width: calc(100vw - 40px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.9);
+            z-index: 20;
+            backdrop-filter: blur(12px);
+        }
+        #tour-step-badge { font-size: 11px; color: #00e5ff; text-transform: uppercase; letter-spacing: 0.8px; font-weight: bold; }
+        #tour-title { font-size: 16px; font-weight: bold; margin: 4px 0 8px 0; color: #fff; }
+        #tour-text { font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-bottom: 14px; }
+        .tour-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .tour-controls button { text-align: center; padding: 7px 14px; font-size: 12px; }
+        #tour-close { border-color: rgba(255,255,255,0.3); color: #aaa; }
+        #tour-close:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+        /* Всплывающее уведомление о выбросе джета в лаборатории */
+        #jet-alert {
+            display: none;
+            position: absolute;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fecaca;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+            z-index: 25;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.35);
+        }
+
+        /* ОКНО 3: Пособие об энергетике */
+        #guide-panel {
+            display: none;
+            position: absolute;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(980px, calc(100vw - 36px));
+            max-height: calc(100vh - 104px);
+            overflow-y: auto;
+            background: rgba(8, 12, 22, 0.97);
+            border: 1px solid rgba(0, 229, 255, 0.42);
+            border-radius: 14px;
+            padding: 26px 32px 34px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(16px);
+            z-index: 40;
+            line-height: 1.62;
+            color: #cbd5e1;
+        }
+        #guide-panel::-webkit-scrollbar { width: 8px; }
+        #guide-panel::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); border-radius: 4px; }
+        #guide-panel::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.32); border-radius: 4px; }
+        #guide-panel h1 { font-size: 24px; margin: 0 0 4px; color: #00e5ff; }
+        #guide-panel .guide-sub { font-size: 13px; color: #94a3b8; margin-bottom: 18px; }
+        #guide-panel h2 {
+            font-size: 17px;
+            color: #e2e8f0;
+            margin: 24px 0 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.22);
+        }
+        #guide-panel h3 { font-size: 14px; color: #a5f3fc; margin: 16px 0 6px; }
+        #guide-panel p { margin: 0 0 10px; font-size: 14px; }
+        #guide-panel ul { margin: 0 0 12px; padding-left: 20px; font-size: 14px; }
+        #guide-panel li { margin-bottom: 6px; }
+        #guide-panel b { color: #f1f5f9; }
+        #guide-panel .term { color: #6ee7b7; font-weight: 700; }
+        #guide-panel .guide-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin: 14px 0 20px;
+        }
+        #guide-panel .guide-nav a {
+            font-size: 12px;
+            color: #94a3b8;
+            text-decoration: none;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 20px;
+            padding: 4px 11px;
+            transition: all 0.2s;
+        }
+        #guide-panel .guide-nav a:hover { color: #00e5ff; border-color: rgba(0,229,255,0.5); }
+        #guide-panel details {
+            background: rgba(255, 255, 255, 0.028);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 9px;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+        }
+        #guide-panel details[open] { border-color: rgba(0, 229, 255, 0.22); background: rgba(0, 229, 255, 0.035); }
+        #guide-panel summary {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            color: #e2e8f0;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        #guide-panel summary::-webkit-details-marker { display: none; }
+        #guide-panel summary::before { content: '▸'; color: #00e5ff; transition: transform 0.2s; }
+        #guide-panel details[open] summary::before { transform: rotate(90deg); }
+        #guide-panel table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 12px; }
+        #guide-panel th, #guide-panel td { border: 1px solid rgba(255,255,255,0.12); padding: 7px 9px; text-align: left; vertical-align: top; }
+        #guide-panel th { background: rgba(0, 229, 255, 0.08); color: #e2e8f0; }
+        #guide-panel .guide-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        #guide-panel .guide-actions button { padding: 8px 14px; font-size: 12px; }
+        #guide-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #94a3b8;
+            border-radius: 7px;
+            padding: 5px 11px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        #guide-close:hover { color: #fff; border-color: rgba(0,229,255,0.6); }
+        .guide-download { color: #00e5ff; font-size: 12px; }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Верхний переключатель окон -->
+    <div id="mode-switcher">
+        <button type="button" class="mode-tab active" id="tab-main">🌌 Основная модель (Млечный Путь и СС)</button>
+        <button type="button" class="mode-tab" id="tab-lab">🌀 Лаборатория стока (Модели потоков)</button>
+        <button type="button" class="mode-tab" id="tab-guide">📖 Пособие об энергетике</button>
+    </div>
+
+    <!-- ОКНО 1: Основная панель управления -->
+    <div id="ui-panel">
+        <h1>Спиральные потоки</h1>
+        
+        <div class="control-group">
+            <label><input type="checkbox" id="toggle-energies" checked> Энергии (колечная СС и водоворот Галактики)</label>
+            <label><input type="checkbox" id="toggle-labels" checked> 3D-подписи объектов</label>
+        </div>
+
+        <div class="speed-control">
+            <div class="speed-header">
+                <span>⏱️ Общая скорость:</span>
+                <span id="speed-value" class="val-badge">1.00×</span>
+            </div>
+            <input type="range" id="speed-slider" min="0" max="5" step="0.05" value="1">
+            <div class="speed-presets">
+                <button type="button" data-speed="0.25">0.25×</button>
+                <button type="button" data-speed="1" class="active">1×</button>
+                <button type="button" data-speed="2.5">2.5×</button>
+                <button type="button" data-speed="5">5×</button>
+            </div>
+        </div>
+
+        <div class="control-group" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+            <div class="btn-group">
+                <button id="btn-tour" class="primary-btn">▶ Пошаговый гид по теории</button>
+                <div class="planet-nav-row">
+                    <select id="select-planet" title="Выберите планету для перелёта">
+                        <option value="" disabled selected>🪐 К планете и спутникам...</option>
+                        <option value="Меркурий">☿ Меркурий</option>
+                        <option value="Венера">♀ Венера</option>
+                        <option value="Земля">🌍 Земля (Луна)</option>
+                        <option value="Марс">♂ Марс (Фобос, Деймос)</option>
+                        <option value="Юпитер">♃ Юпитер (4 спутника)</option>
+                        <option value="Сатурн">♄ Сатурн (4 спутника)</option>
+                        <option value="Уран">♅ Уран (4 спутника)</option>
+                        <option value="Нептун">♆ Нептун (Тритон, Протей)</option>
+                    </select>
+                    <button id="btn-go-planet" title="Повторно сфокусироваться на выбранной планете">➔</button>
+                </div>
+                <button id="btn-scale-solar">🔍 Масштаб: Солнечная система</button>
+                <button id="btn-scale-galaxy">🌌 Масштаб: Млечный Путь</button>
+            </div>
+        </div>
+
+        <div class="hint">
+            🖱️ ЛКМ + движение — вращение камеры<br>
+            🖱️ Выбор планеты — осмотр её спутников и колец<br>
+            🖱️ Колесо — приближение / отдаление
+        </div>
+    </div>
+
+    <!-- ОКНО 2: Лаборатория стока (универсальный каркас для плагинов-моделей) -->
+    <div id="lab-panel">
+        <h1>Симуляция стока Ничего</h1>
+
+        <div class="tank-box">
+            <div class="tank-header">
+                <span>Наполнение «бака» Ничего:</span>
+                <span id="tank-percent" class="val-badge">0.0%</span>
+            </div>
+            <div class="tank-bar-bg">
+                <div class="tank-bar-fill" id="tank-bar"></div>
+            </div>
+            <div style="font-size:11px; color:#94a3b8; margin-top:5px;" id="tank-status">
+                Градиент скорости: фиолетовый (1.30×) → красный (0.70×)
+            </div>
+        </div>
+
+        <div class="speed-control">
+            <div class="speed-header">
+                <span>⚡ Скорость течения потоков:</span>
+                <span id="lab-speed-value" class="val-badge">1.0×</span>
+            </div>
+            <input type="range" id="lab-speed-slider" min="0" max="3.0" step="0.1" value="1.0">
+        </div>
+
+        <div class="speed-control">
+            <div class="speed-header">
+                <span>🛢️ Ёмкость «бака» Ничего:</span>
+                <span id="capacity-value" class="val-badge">10× (мин. 10×)</span>
+            </div>
+            <input type="range" id="capacity-slider" min="10" max="60" step="2" value="10">
+        </div>
+
+        <div class="btn-group" id="lab-models-buttons"></div>
+        <div class="btn-group" style="margin-top:6px;">
+            <button type="button" id="lab-btn-reset">↺ Сбросить текущую модель</button>
+        </div>
+
+        <div id="lab-custom-ui"></div>
+
+        <div class="verdict-box" id="lab-verdict"></div>
+        <div class="hint" id="lab-hint"></div>
+    </div>
+
+    <div id="jet-alert">💥 Критическое переполнение «бака» Ничего! Выброс материи и энергии (джет)!</div>
+
+    <div id="tour-card">
+        <div id="tour-step-badge">Шаг 1 из 4</div>
+        <div id="tour-title">Иерархия миров и «Ничто»</div>
+        <div id="tour-text">Чёрный фон вокруг — Мир абсолютного ничего (основание реальности). В центре Млечного Пути находится «неабсолютное Ничто» (чёрная дыра): она плавно затягивает потоки по спиральным рукавам и выбрасывает их полярными джетами.</div>
+        <div class="tour-controls">
+            <button id="tour-prev">← Назад</button>
+            <button id="tour-close">Закрыть</button>
+            <button id="tour-next" class="primary-btn">Далее →</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // =========================================================================
+        // 1. БАЗОВЫЙ ДВИЖОК СЦЕНЫ И ОБЩИЕ УТИЛИТЫ
+        // =========================================================================
+        const SOLAR_SCALE = 0.011;
+        let currentAppMode = 'main'; // 'main' | 'lab'
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020208);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.00001, 50000); 
+        camera.position.set(800, 100, 800);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        labelRenderer.domElement.style.zIndex = '5';
+        document.body.appendChild(labelRenderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.maxDistance = 8000;
+
+        let targetCamPos = camera.position.clone();
+        let targetLookAt = new THREE.Vector3(0, 0, 0);
+        let isFlying = false;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+
+        const textureLoader = new THREE.TextureLoader();
+        textureLoader.setCrossOrigin('anonymous');
+
+        const REAL_PLANET_TEXTURES = {
+            'Солнце':   'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/sunmap.jpg',
+            'Меркурий': 'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/mercurymap.jpg',
+            'Венера':   'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/venusmap.jpg',
+            'Земля':    'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',
+            'Марс':     'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/marsmap1k.jpg',
+            'Юпитер':   'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/jupitermap.jpg',
+            'Сатурн':   'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/saturnmap.jpg',
+            'Уран':     'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/uranusmap.jpg',
+            'Нептун':   'https://cdn.jsdelivr.net/gh/jeromeetienne/threex.planets@master/images/neptunemap.jpg'
+        };
+
+        function createCircleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0, 'rgba(255,255,255,1)');
+            gradient.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(canvas);
+        }
+        const starTexture = createCircleTexture();
+
+        function createLabel(text, extraClass = '') {
+            const div = document.createElement('div');
+            div.className = 'scene-label' + (extraClass ? ' ' + extraClass : '');
+            div.textContent = text;
+            return new CSS2DObject(div);
+        }
+
+        function createPlanetSurfaceTexture(baseHex, stripeHex, style = 'bands') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const c = canvas.getContext('2d');
+            c.fillStyle = baseHex;
+            c.fillRect(0, 0, 256, 128);
+
+            if (style === 'bands') {
+                const bandPositions = [18, 34, 48, 64, 78, 94, 110];
+                bandPositions.forEach((y, idx) => {
+                    c.fillStyle = stripeHex;
+                    c.globalAlpha = idx % 2 === 0 ? 0.55 : 0.3;
+                    c.fillRect(0, y, 256, 6 + (idx % 3) * 3);
+                });
+                c.globalAlpha = 0.75;
+                c.beginPath();
+                c.ellipse(128, 76, 16, 8, 0, 0, Math.PI * 2);
+                c.fill();
+            } else if (style === 'craters') {
+                c.fillStyle = stripeHex;
+                for (let i = 0; i < 45; i++) {
+                    c.globalAlpha = 0.25 + (i % 4) * 0.1;
+                    c.beginPath();
+                    c.arc((i * 53) % 256, (i * 29) % 128, 3 + (i % 5), 0, Math.PI * 2);
+                    c.fill();
+                }
+            } else if (style === 'mars') {
+                c.fillStyle = stripeHex;
+                c.globalAlpha = 0.45;
+                c.fillRect(30, 35, 70, 35);
+                c.fillRect(150, 55, 80, 40);
+                c.fillStyle = '#f8fafc';
+                c.globalAlpha = 0.85;
+                c.fillRect(0, 0, 256, 8);
+                c.fillRect(0, 120, 256, 8);
+            } else if (style === 'earth_like') {
+                c.fillStyle = stripeHex;
+                c.globalAlpha = 0.85;
+                c.beginPath(); c.ellipse(65, 52, 26, 18, 0.3, 0, Math.PI * 2); c.fill();
+                c.beginPath(); c.ellipse(175, 68, 34, 22, -0.2, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#f8fafc';
+                c.fillRect(0, 0, 256, 10);
+                c.fillRect(0, 118, 256, 10);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function animateCamera(pos, lookAt) {
+            targetCamPos.copy(pos);
+            targetLookAt.copy(lookAt);
+            isFlying = true;
+        }
+
+        const SPECTRUM_HEX = [0xef4444, 0xf97316, 0x00e5ff, 0x22c55e, 0xfacc15, 0xa855f7];
+        function sampleSpectrumColor(t, targetColor) {
+            const clampedT = THREE.MathUtils.clamp(t, 0, 1);
+            const scaled = clampedT * (SPECTRUM_HEX.length - 1);
+            const idx0 = Math.floor(scaled);
+            const idx1 = Math.min(SPECTRUM_HEX.length - 1, idx0 + 1);
+            const frac = scaled - idx0;
+            return targetColor.setHex(SPECTRUM_HEX[idx0]).lerp(new THREE.Color(SPECTRUM_HEX[idx1]), frac);
+        }
+
+        // =========================================================================
+        // 2. ОКНО 1: ОСНОВНАЯ МОДЕЛЬ (МЛЕЧНЫЙ ПУТЬ И СОЛНЕЧНАЯ СИСТЕМА)
+        // =========================================================================
+        const mainWorldGroup = new THREE.Group();
+        scene.add(mainWorldGroup);
+
+        const galaxyGroup = new THREE.Group();
+        mainWorldGroup.add(galaxyGroup);
+
+        const blackHole = new THREE.Mesh(
+            new THREE.SphereGeometry(15, 32, 32),
+            new THREE.MeshBasicMaterial({ color: 0x000000 })
+        );
+        galaxyGroup.add(blackHole);
+
+        const bhLabel = createLabel('Стрелец A* (Неабсолютное Ничто)');
+        bhLabel.position.set(0, 32, 0);
+        galaxyGroup.add(bhLabel);
+
+        const diskMat = new THREE.MeshBasicMaterial({
+            color: 0xffdd44, side: THREE.DoubleSide,
+            transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending
+        });
+        const disk = new THREE.Mesh(new THREE.RingGeometry(16, 42, 64), diskMat);
+        disk.rotation.x = Math.PI / 2;
+        galaxyGroup.add(disk);
+
+        // --- ГЕОМЕТРИЯ РУКАВОВ МЛЕЧНОГО ПУТИ (SBbc) ---
+        const GALAXY_PITCH_K = 4.2;
+        const GALAXY_BAR_ANGLE = -1.6945;
+        const SOLAR_WORLD_X = 800;
+        const SOLAR_WORLD_Z = 600;
+        const SOLAR_EXCLUSION_R = 4.5;
+
+        function pushOutsideSolarNeighborhood(x, z) {
+            const dx = x - SOLAR_WORLD_X;
+            const dz = z - SOLAR_WORLD_Z;
+            const d = Math.hypot(dx, dz);
+            if (d < SOLAR_EXCLUSION_R) {
+                const ang = d > 0.001 ? Math.atan2(dz, dx) : Math.random() * Math.PI * 2;
+                const targetD = SOLAR_EXCLUSION_R + Math.random() * 5.0;
+                return {
+                    x: SOLAR_WORLD_X + Math.cos(ang) * targetD,
+                    z: SOLAR_WORLD_Z + Math.sin(ang) * targetD
+                };
+            }
+            return { x, z };
+        }
+
+        const ssGalR = Math.hypot(SOLAR_WORLD_X, SOLAR_WORLD_Z);
+        const ssRadX = SOLAR_WORLD_X / ssGalR, ssRadZ = SOLAR_WORLD_Z / ssGalR;
+        const ssOrbX = ssRadZ, ssOrbZ = -ssRadX;
+        const armNorm = Math.hypot(1, GALAXY_PITCH_K);
+        const ARM_FLOW_DIR = {
+            x: (-ssRadX + GALAXY_PITCH_K * ssOrbX) / armNorm,
+            z: (-ssRadZ + GALAXY_PITCH_K * ssOrbZ) / armNorm
+        };
+        const ARM_FLOW_PERP = { x: -ARM_FLOW_DIR.z, z: ARM_FLOW_DIR.x };
+
+        const UNIFORM_STREAM_SPEED = 1.6;
+        const GALAXY_RADIAL_INFALL = UNIFORM_STREAM_SPEED / armNorm;
+
+        const milkyWayArms = [
+            { name: 'Персей',       baseAngle: GALAXY_BAR_ANGLE,                  rMin: 210, rMax: 1580, spread: 0.23, share: 0.25 },
+            { name: 'Щит-Центавр',  baseAngle: GALAXY_BAR_ANGLE + Math.PI,        rMin: 210, rMax: 1580, spread: 0.23, share: 0.25 },
+            { name: 'Стрелец-Киль', baseAngle: GALAXY_BAR_ANGLE - Math.PI * 0.52, rMin: 230, rMax: 1480, spread: 0.21, share: 0.20 },
+            { name: 'Наугольник',   baseAngle: GALAXY_BAR_ANGLE + Math.PI * 0.48, rMin: 230, rMax: 1450, spread: 0.21, share: 0.18 },
+            { name: 'Рукав Ориона', baseAngle: GALAXY_BAR_ANGLE + Math.PI * 0.72, rMin: 560, rMax: 1320, spread: 0.15, share: 0.12 }
+        ];
+
+        // --- ЭНЕРГИИ ГАЛАКТИКИ ---
+        const galaxyEnergyGroup = new THREE.Group();
+        galaxyGroup.add(galaxyEnergyGroup);
+
+        const jetCount = 600;
+        const jetGeo = new THREE.BufferGeometry();
+        const jetPositions = new Float32Array(jetCount * 3);
+        const jetData = [];
+
+        for (let i = 0; i < jetCount; i++) {
+            const dir = i % 2 === 0 ? 1 : -1;
+            const progress = Math.random();
+            const radius = 2 + progress * 18;
+            const angle = Math.random() * Math.PI * 2;
+            const y = dir * (15 + progress * 320);
+            jetPositions[i * 3] = Math.cos(angle) * radius;
+            jetPositions[i * 3 + 1] = y;
+            jetPositions[i * 3 + 2] = Math.sin(angle) * radius;
+            jetData.push({ dir, progress, angle, speed: 0.25 + Math.random() * 0.35 });
+        }
+        jetGeo.setAttribute('position', new THREE.BufferAttribute(jetPositions, 3));
+        const jetPoints = new THREE.Points(
+            jetGeo,
+            new THREE.PointsMaterial({
+                size: 5, map: starTexture, color: 0x88ccff,
+                transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending
+            })
+        );
+        galaxyEnergyGroup.add(jetPoints);
+
+        const EXT_STREAM_ORDER = [
+            0xa855f7, // 0: Фиолетовый
+            0xef4444, // 1: Красный
+            0xf97316, // 2: Оранжевый
+            0x00e5ff, // 3: Голубой
+            0x22c55e, // 4: Зелёный
+            0xfacc15  // 5: Жёлтый
+        ];
+
+        const galVortexCount = 3600;
+        const galVortexGeo = new THREE.BufferGeometry();
+        const galVortexPos = new Float32Array(galVortexCount * 3);
+        const galVortexCol = new Float32Array(galVortexCount * 3);
+        const galVortexData = [];
+        const tmpGalCol = new THREE.Color();
+
+        const GAL_BAND_WIDTH = 0.032;
+        for (let i = 0; i < galVortexCount; i++) {
+            const streamIdx = i % EXT_STREAM_ORDER.length;
+            const armDef = milkyWayArms[i % milkyWayArms.length];
+            const r = 18 + Math.pow(Math.random(), 0.85) * 1420;
+            const bandCenter = (streamIdx - 2.5) * GAL_BAND_WIDTH;
+            const streamLaneOffset = bandCenter + (Math.random() - 0.5) * GAL_BAND_WIDTH;
+            const theta = armDef.baseAngle + GALAXY_PITCH_K * Math.log(Math.max(r, 18) / 220) + streamLaneOffset;
+            const y = (Math.random() - 0.5) * (2.5 + (r / 1500) * 14);
+
+            galVortexPos[i * 3] = Math.cos(theta) * r;
+            galVortexPos[i * 3 + 1] = y;
+            galVortexPos[i * 3 + 2] = Math.sin(theta) * r;
+
+            tmpGalCol.setHex(EXT_STREAM_ORDER[streamIdx]);
+            galVortexCol[i * 3] = tmpGalCol.r;
+            galVortexCol[i * 3 + 1] = tmpGalCol.g;
+            galVortexCol[i * 3 + 2] = tmpGalCol.b;
+
+            galVortexData.push({
+                streamIdx,
+                armBaseAngle: armDef.baseAngle,
+                streamLaneOffset,
+                r,
+                theta,
+                y
+            });
+        }
+        galVortexGeo.setAttribute('position', new THREE.BufferAttribute(galVortexPos, 3));
+        galVortexGeo.setAttribute('color', new THREE.BufferAttribute(galVortexCol, 3));
+        const galVortexMat = new THREE.PointsMaterial({
+            size: 6.2, map: starTexture, vertexColors: true,
+            transparent: true, opacity: 0.88, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const galVortexPoints = new THREE.Points(galVortexGeo, galVortexMat);
+        galVortexPoints.renderOrder = 3;
+        galaxyEnergyGroup.add(galVortexPoints);
+
+        // --- РЕАЛИСТИЧНЫЙ ВИЗУАЛ МЛЕЧНОГО ПУТИ ---
+        const coreHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: starTexture, color: 0xffdf9e, transparent: true, opacity: 0.42,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        coreHalo.scale.set(340, 340, 1);
+        galaxyGroup.add(coreHalo);
+
+        const galaxyGeo = new THREE.BufferGeometry();
+        const galaxyCount = 65000;
+        const galaxyPositions = new Float32Array(galaxyCount * 3);
+        const galaxyColors = new Float32Array(galaxyCount * 3);
+        const radiusMax = 1600;
+
+        const barCos = Math.cos(GALAXY_BAR_ANGLE);
+        const barSin = Math.sin(GALAXY_BAR_ANGLE);
+        const cCore = new THREE.Color(0xfff5d6);
+        const cBarEdge = new THREE.Color(0xffb86c);
+        const cArmBlue = new THREE.Color(0x8ec5ff);
+        const cArmWhite = new THREE.Color(0xe2e8f0);
+        const cHalo = new THREE.Color(0x64748b);
+        const tmpStarCol = new THREE.Color();
+
+        function gaussRand() {
+            return (Math.random() + Math.random() + Math.random() - 1.5) * 0.82;
+        }
+
+        for (let i = 0; i < galaxyCount; i++) {
+            const pop = Math.random();
+            let x = 0, y = 0, z = 0;
+
+            if (pop < 0.24) {
+                const bx = gaussRand() * 145;
+                const bz = gaussRand() * 54;
+                const rBar = Math.hypot(bx / 260, bz / 95);
+                x = bx * barCos - bz * barSin;
+                z = bx * barSin + bz * barCos;
+                y = gaussRand() * (34 * Math.exp(-rBar * 0.9) + 6);
+                tmpStarCol.copy(cCore).lerp(cBarEdge, THREE.MathUtils.clamp(rBar, 0, 1));
+            } else if (pop < 0.80) {
+                let pick = Math.random(), acc = 0, arm = milkyWayArms[0];
+                for (let a = 0; a < milkyWayArms.length; a++) {
+                    acc += milkyWayArms[a].share;
+                    if (pick <= acc) { arm = milkyWayArms[a]; break; }
+                }
+                const u = Math.pow(Math.random(), 0.92);
+                const r = arm.rMin + u * (arm.rMax - arm.rMin);
+                const spineTheta = arm.baseAngle + GALAXY_PITCH_K * Math.log(r / 220);
+                const dTheta = gaussRand() * arm.spread;
+                const theta = spineTheta + dTheta;
+
+                x = Math.cos(theta) * r;
+                z = Math.sin(theta) * r;
+                y = gaussRand() * (22 * (1 - r / (radiusMax * 1.15)) + 5);
+
+                const spineProximity = Math.exp(-(dTheta * dTheta) / (2 * (arm.spread * 0.45) ** 2));
+                tmpStarCol.copy(cArmWhite).lerp(cArmBlue, spineProximity * (0.45 + 0.55 * u));
+            } else {
+                const r = Math.pow(Math.random(), 1.25) * radiusMax + 35;
+                const theta = Math.random() * Math.PI * 2;
+                x = Math.cos(theta) * r;
+                z = Math.sin(theta) * r;
+                y = gaussRand() * (42 * (1 - r / (radiusMax * 1.1)) + 8);
+                tmpStarCol.copy(cBarEdge).lerp(cHalo, Math.pow(r / radiusMax, 0.75));
+            }
+
+            const safePt = pushOutsideSolarNeighborhood(x, z);
+            galaxyPositions[i * 3] = safePt.x;
+            galaxyPositions[i * 3 + 1] = y;
+            galaxyPositions[i * 3 + 2] = safePt.z;
+            galaxyColors[i * 3] = tmpStarCol.r;
+            galaxyColors[i * 3 + 1] = tmpStarCol.g;
+            galaxyColors[i * 3 + 2] = tmpStarCol.b;
+        }
+        galaxyGeo.setAttribute('position', new THREE.BufferAttribute(galaxyPositions, 3));
+        galaxyGeo.setAttribute('color', new THREE.BufferAttribute(galaxyColors, 3));
+        const galaxyStarMat = new THREE.PointsMaterial({
+            size: 3.8, map: starTexture, vertexColors: true,
+            transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const galaxyStarPoints = new THREE.Points(galaxyGeo, galaxyStarMat);
+        galaxyStarPoints.renderOrder = 1;
+        galaxyGroup.add(galaxyStarPoints);
+
+        // Розовые области звездообразования (туманности H-II)
+        const h2Count = 1400;
+        const h2Geo = new THREE.BufferGeometry();
+        const h2Pos = new Float32Array(h2Count * 3);
+        const h2Col = new Float32Array(h2Count * 3);
+        const cPink1 = new THREE.Color(0xff4d8d);
+        const cPink2 = new THREE.Color(0xf43f5e);
+
+        for (let i = 0; i < h2Count; i++) {
+            const arm = milkyWayArms[i % milkyWayArms.length];
+            const r = arm.rMin + Math.random() * (arm.rMax - arm.rMin) * 0.92;
+            const theta = arm.baseAngle + GALAXY_PITCH_K * Math.log(r / 220) + gaussRand() * (arm.spread * 0.45);
+            const safePt = pushOutsideSolarNeighborhood(Math.cos(theta) * r, Math.sin(theta) * r);
+            h2Pos[i * 3] = safePt.x;
+            h2Pos[i * 3 + 1] = gaussRand() * 6;
+            h2Pos[i * 3 + 2] = safePt.z;
+            tmpStarCol.copy(cPink1).lerp(cPink2, Math.random());
+            h2Col[i * 3] = tmpStarCol.r; h2Col[i * 3 + 1] = tmpStarCol.g; h2Col[i * 3 + 2] = tmpStarCol.b;
+        }
+        h2Geo.setAttribute('position', new THREE.BufferAttribute(h2Pos, 3));
+        h2Geo.setAttribute('color', new THREE.BufferAttribute(h2Col, 3));
+        const h2Mat = new THREE.PointsMaterial({
+            size: 7.2, map: starTexture, vertexColors: true,
+            transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const h2Points = new THREE.Points(h2Geo, h2Mat);
+        h2Points.renderOrder = 1;
+        galaxyGroup.add(h2Points);
+
+        // Тёмные пылевые полосы вдоль внутреннего края рукавов
+        const dustCount = 5500;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(dustCount * 3);
+        for (let i = 0; i < dustCount; i++) {
+            const arm = milkyWayArms[i % milkyWayArms.length];
+            const r = arm.rMin * 0.85 + Math.random() * (arm.rMax - arm.rMin * 0.85) * 0.9;
+            const theta = arm.baseAngle + GALAXY_PITCH_K * Math.log(r / 220) - 0.11 + gaussRand() * 0.07;
+            const safePt = pushOutsideSolarNeighborhood(Math.cos(theta) * r, Math.sin(theta) * r);
+            dustPos[i * 3] = safePt.x;
+            dustPos[i * 3 + 1] = gaussRand() * 4.5;
+            dustPos[i * 3 + 2] = safePt.z;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({
+            size: 18.0, map: starTexture, color: 0x040308,
+            transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.NormalBlending
+        });
+        const dustPoints = new THREE.Points(dustGeo, dustMat);
+        dustPoints.renderOrder = 2;
+        galaxyGroup.add(dustPoints);
+
+        // --- СОЛНЕЧНАЯ СИСТЕМА ---
+        const solarSystem = new THREE.Group();
+        solarSystem.position.set(SOLAR_WORLD_X, 0, SOLAR_WORLD_Z);
+        solarSystem.scale.setScalar(SOLAR_SCALE);
+        galaxyGroup.add(solarSystem); 
+
+        const earthRadius = 0.05;
+        const SUN_RADIUS = 109.2 * earthRadius;
+
+        const sunMat = new THREE.MeshBasicMaterial({ color: 0xffd27d });
+        const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS, 48, 48), sunMat);
+        solarSystem.add(sunMesh);
+
+        textureLoader.load(REAL_PLANET_TEXTURES['Солнце'], (tex) => {
+            tex.colorSpace = THREE.SRGBColorSpace;
+            sunMat.color.setHex(0xffffff);
+            sunMat.map = tex;
+            sunMat.needsUpdate = true;
+        });
+        
+        const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: starTexture, color: 0xffaa33, transparent: true, opacity: 0.35,
+            blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        sunGlow.scale.set(SUN_RADIUS * 2.25, SUN_RADIUS * 2.25, 1);
+        solarSystem.add(sunGlow);
+
+        const galaxyDotMat = new THREE.SpriteMaterial({
+            map: starTexture, color: 0xffffff,
+            transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        const solarGalaxyDot = new THREE.Sprite(galaxyDotMat);
+        solarGalaxyDot.scale.set(3.6, 3.6, 1);
+        solarGalaxyDot.position.copy(solarSystem.position);
+        galaxyGroup.add(solarGalaxyDot);
+
+        solarSystem.add(new THREE.PointLight(0xfff6e5, 1.85, 0, 0));
+
+        const solarLabels = [];
+        const moonLabels = [];
+        const sunLabel = createLabel('Солнце (колечный центр)');
+        sunLabel.position.set(0, SUN_RADIUS + 0.9, 0);
+        solarSystem.add(sunLabel);
+        solarLabels.push(sunLabel);
+
+        const BASE_DAY_SPIN_SPEED = 1.2;
+
+        const planetsData = [
+            {
+                name: 'Меркурий', dist: 7.5, size: 0.383 * earthRadius, color: '#a8a29e', stripe: '#57534e', style: 'craters',
+                angle: 0, speed: 0.324, tiltDeg: 0.03, rotationHours: 1407.6, ringDir: 1, satSpeedNorm: 0.30,
+                moons: []
+            },
+            {
+                name: 'Венера', dist: 9.5, size: 0.949 * earthRadius, color: '#fde68a', stripe: '#d97706', style: 'bands',
+                angle: Math.PI * 0.5, speed: 0.227, tiltDeg: 177.36, rotationHours: 5832.5, ringDir: -1, satSpeedNorm: 0.73,
+                moons: []
+            },
+            {
+                name: 'Земля', dist: 12.0, size: 1.000 * earthRadius, color: '#0284c7', stripe: '#22c55e', style: 'earth_like',
+                angle: Math.PI, speed: 0.160, tiltDeg: 23.44, rotationHours: 23.93, ringDir: 1, satSpeedNorm: 0.79,
+                moons: [
+                    { name: 'Луна', dist: 0.165, size: 0.273 * earthRadius, speed: 1.35, color: '#cbd5e1', stripe: '#64748b' }
+                ]
+            },
+            {
+                name: 'Марс', dist: 15.0, size: 0.532 * earthRadius, color: '#ea580c', stripe: '#7c2d12', style: 'mars',
+                angle: Math.PI * 1.5, speed: 0.114, tiltDeg: 25.19, rotationHours: 24.62, ringDir: 1, satSpeedNorm: 0.21,
+                moons: [
+                    { name: 'Фобос', dist: 0.082, size: 0.0055, speed: 2.6, color: '#a8a29e', stripe: '#57534e' },
+                    { name: 'Деймос', dist: 0.125, size: 0.0042, speed: 1.5, color: '#d6d3d1', stripe: '#78716c' }
+                ]
+            },
+            {
+                name: 'Юпитер', dist: 22.0, size: 10.97 * earthRadius, color: '#e7c697', stripe: '#9a3412', style: 'bands',
+                angle: Math.PI * 0.8, speed: 0.064, tiltDeg: 3.13, rotationHours: 9.93, ringDir: 1, satSpeedNorm: 1.73,
+                moons: [
+                    { name: 'Ио',       dist: 1.45 * 10.97 * earthRadius, size: 0.286 * earthRadius, speed: 2.8, color: '#fef08a', stripe: '#ca8a04' },
+                    { name: 'Европа',   dist: 1.85 * 10.97 * earthRadius, size: 0.245 * earthRadius, speed: 2.0, color: '#f8fafc', stripe: '#94a3b8' },
+                    { name: 'Ганимед',  dist: 2.35 * 10.97 * earthRadius, size: 0.413 * earthRadius, speed: 1.4, color: '#cbd5e1', stripe: '#64748b' },
+                    { name: 'Каллисто', dist: 2.95 * 10.97 * earthRadius, size: 0.378 * earthRadius, speed: 0.95, color: '#94a3b8', stripe: '#475569' }
+                ]
+            },
+            {
+                name: 'Сатурн', dist: 30.0, size: 9.140 * earthRadius, color: '#fef08a', stripe: '#ca8a04', style: 'bands',
+                angle: Math.PI * 1.2, speed: 0.040, tiltDeg: 26.73, rotationHours: 10.70, ringDir: 1, satSpeedNorm: 1.43,
+                hasRing: true, ringInner: 1.25, ringOuter: 2.25, ringColor: 0xd8c38a,
+                moons: [
+                    { name: 'Мимас',    dist: 2.48 * 9.140 * earthRadius, size: 0.007,  speed: 2.5,  color: '#e2e8f0', stripe: '#94a3b8' },
+                    { name: 'Энцелад',  dist: 2.88 * 9.140 * earthRadius, size: 0.0085, speed: 2.0,  color: '#ffffff', stripe: '#cbd5e1' },
+                    { name: 'Рея',      dist: 3.48 * 9.140 * earthRadius, size: 0.012,  speed: 1.4,  color: '#cbd5e1', stripe: '#64748b' },
+                    { name: 'Титан',    dist: 4.35 * 9.140 * earthRadius, size: 0.404 * earthRadius, speed: 0.85, color: '#fde047', stripe: '#b45309' }
+                ]
+            },
+            {
+                name: 'Уран', dist: 38.0, size: 3.980 * earthRadius, color: '#7dd3fc', stripe: '#0284c7', style: 'bands',
+                angle: Math.PI * 0.3, speed: 0.028, tiltDeg: 97.77, rotationHours: 17.24, ringDir: 1, satSpeedNorm: 0.67,
+                hasRing: true, ringInner: 1.45, ringOuter: 1.75, ringColor: 0x99d6f2,
+                moons: [
+                    { name: 'Миранда',  dist: 1.98 * 3.980 * earthRadius, size: 0.0055, speed: 2.2, color: '#cbd5e1', stripe: '#64748b' },
+                    { name: 'Ариэль',   dist: 2.40 * 3.980 * earthRadius, size: 0.008,  speed: 1.7, color: '#e2e8f0', stripe: '#94a3b8' },
+                    { name: 'Титания',  dist: 3.00 * 3.980 * earthRadius, size: 0.011,  speed: 1.2, color: '#bae6fd', stripe: '#0284c7' },
+                    { name: 'Оберон',   dist: 3.55 * 3.980 * earthRadius, size: 0.0105, speed: 0.9, color: '#94a3b8', stripe: '#475569' }
+                ]
+            },
+            {
+                name: 'Нептун', dist: 45.0, size: 3.860 * earthRadius, color: '#3b82f6', stripe: '#1e3a8a', style: 'bands',
+                angle: Math.PI * 1.18, speed: 0.022, tiltDeg: 28.32, rotationHours: 16.11, ringDir: -1, satSpeedNorm: 0.44,
+                moons: [
+                    { name: 'Протей',   dist: 1.72 * 3.860 * earthRadius, size: 0.006,  speed: 1.9,   color: '#94a3b8', stripe: '#475569' },
+                    { name: 'Тритон',   dist: 2.65 * 3.860 * earthRadius, size: 0.212 * earthRadius, speed: -1.35, color: '#fbcfe8', stripe: '#9d174d' }
+                ]
+            }
+        ];
+
+        const orbitingPlanets = [];
+        const planetEnergyRingSystems = [];
+
+        planetsData.forEach(p => {
+            const oMesh = new THREE.Mesh(
+                new THREE.RingGeometry(p.dist, p.dist + 0.03, 96),
+                new THREE.MeshBasicMaterial({ color: 0x444444, side: THREE.DoubleSide, transparent: true, opacity: 0.32 })
+            );
+            oMesh.rotation.x = Math.PI / 2;
+            solarSystem.add(oMesh);
+
+            const planetPivot = new THREE.Group();
+            planetPivot.position.x = Math.cos(p.angle) * p.dist;
+            planetPivot.position.z = Math.sin(p.angle) * p.dist;
+            solarSystem.add(planetPivot);
+
+            const tiltGroup = new THREE.Group();
+            tiltGroup.rotation.z = THREE.MathUtils.degToRad(p.tiltDeg);
+            planetPivot.add(tiltGroup);
+
+            const fallbackTex = createPlanetSurfaceTexture(p.color, p.stripe, p.style);
+            const mat = new THREE.MeshPhongMaterial({
+                map: fallbackTex,
+                shininess: p.name === 'Земля' ? 8 : 3,
+                specular: new THREE.Color(0x151515)
+            });
+
+            const realUrl = REAL_PLANET_TEXTURES[p.name];
+            if (realUrl) {
+                textureLoader.load(realUrl, (realTex) => {
+                    realTex.colorSpace = THREE.SRGBColorSpace;
+                    mat.map = realTex;
+                    mat.needsUpdate = true;
+                });
+            }
+
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.size, 32, 32), mat);
+            tiltGroup.add(mesh);
+
+            const poleLen = p.size * 1.45;
+            const axisGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(0, -poleLen, 0), new THREE.Vector3(0, poleLen, 0)
+            ]);
+            tiltGroup.add(new THREE.Line(
+                axisGeo,
+                new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.45 })
+            ));
+
+            if (p.hasRing) {
+                const ringGeo = new THREE.RingGeometry(p.size * p.ringInner, p.size * p.ringOuter, 64);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: p.ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.6
+                });
+                const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+                ringMesh.rotation.x = Math.PI / 2;
+                tiltGroup.add(ringMesh);
+            }
+
+            const ringOuterR = p.size * 2.55;
+            const pRingCount = 120;
+            const prGeo = new THREE.BufferGeometry();
+            const prPos = new Float32Array(pRingCount * 3);
+            const prCol = new Float32Array(pRingCount * 3);
+            const prData = [];
+            const tmpC = new THREE.Color();
+
+            for (let k = 0; k < pRingCount; k++) {
+                const gt = k / (pRingCount - 1);
+                sampleSpectrumColor(gt, tmpC);
+                prCol[k * 3] = tmpC.r; prCol[k * 3 + 1] = tmpC.g; prCol[k * 3 + 2] = tmpC.b;
+
+                const r = p.size * 1.28 + gt * (ringOuterR - p.size * 1.28);
+                const pTheta = Math.random() * Math.PI * 2;
+                const keplerMult = Math.pow(ringOuterR / r, 1.15);
+                prData.push({ r, theta: pTheta, keplerMult });
+                prPos[k * 3] = Math.cos(pTheta) * r;
+                prPos[k * 3 + 1] = (Math.random() - 0.5) * p.size * 0.14;
+                prPos[k * 3 + 2] = Math.sin(pTheta) * r;
+            }
+            prGeo.setAttribute('position', new THREE.BufferAttribute(prPos, 3));
+            prGeo.setAttribute('color', new THREE.BufferAttribute(prCol, 3));
+
+            const pRingMat = new THREE.PointsMaterial({
+                size: 0.004, map: starTexture, vertexColors: true,
+                transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending
+            });
+            const planetRingPoints = new THREE.Points(prGeo, pRingMat);
+            tiltGroup.add(planetRingPoints);
+
+            planetEnergyRingSystems.push({
+                points: planetRingPoints,
+                mat: pRingMat,
+                data: prData,
+                ringDir: p.ringDir,
+                satSpeedNorm: p.satSpeedNorm
+            });
+
+            const planetMoons = [];
+            (p.moons || []).forEach((m, mIdx) => {
+                const mOrbitMesh = new THREE.Mesh(
+                    new THREE.RingGeometry(m.dist, m.dist + Math.max(0.0012, m.dist * 0.012), 64),
+                    new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+                );
+                mOrbitMesh.rotation.x = Math.PI / 2;
+                tiltGroup.add(mOrbitMesh);
+
+                const moonPivot = new THREE.Group();
+                const startAngle = (mIdx * 1.7) + 0.4;
+                moonPivot.position.set(Math.cos(startAngle) * m.dist, 0, Math.sin(startAngle) * m.dist);
+                tiltGroup.add(moonPivot);
+
+                const moonTex = createPlanetSurfaceTexture(m.color, m.stripe, 'craters');
+                const moonMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(m.size, 18, 18),
+                    new THREE.MeshPhongMaterial({ map: moonTex, shininess: 2 })
+                );
+                moonPivot.add(moonMesh);
+
+                const mLabel = createLabel(m.name, 'moon-label');
+                mLabel.position.set(0, m.size + Math.max(0.006, p.size * 0.08), 0);
+                mLabel.visible = false;
+                moonPivot.add(mLabel);
+                moonLabels.push({ label: mLabel, planetName: p.name });
+
+                planetMoons.push({
+                    name: m.name,
+                    pivot: moonPivot,
+                    mesh: moonMesh,
+                    dist: m.dist,
+                    angle: startAngle,
+                    speed: m.speed
+                });
+            });
+
+            const labelOffsetY = (p.hasRing && p.tiltDeg > 45) ? p.size * p.ringOuter + 0.12 : p.size + 0.12;
+            const pLabel = createLabel(p.name, 'planet-label');
+            pLabel.position.set(0, labelOffsetY, 0);
+            planetPivot.add(pLabel);
+            solarLabels.push(pLabel);
+
+            const spinSpeed = p.rotationHours > 0 ? BASE_DAY_SPIN_SPEED * (24.0 / p.rotationHours) : 0;
+            orbitingPlanets.push({
+                name: p.name,
+                pivot: planetPivot,
+                mesh,
+                size: p.size,
+                ringOuterR,
+                hasRing: Boolean(p.hasRing),
+                dist: p.dist,
+                angle: p.angle,
+                speed: p.speed,
+                spinSpeed,
+                moons: planetMoons
+            });
+        });
+
+        // --- ЭНЕРГИИ СОЛНЕЧНОЙ СИСТЕМЫ ---
+        const solarEnergyGroup = new THREE.Group();
+        solarSystem.add(solarEnergyGroup);
+
+        const SOLAR_OUTER_R = 45.6;
+        const solarOuterBoundary = new THREE.Mesh(
+            new THREE.RingGeometry(SOLAR_OUTER_R - 0.12, SOLAR_OUTER_R + 0.12, 128),
+            new THREE.MeshBasicMaterial({
+                color: 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending
+            })
+        );
+        solarOuterBoundary.rotation.x = Math.PI / 2;
+        solarEnergyGroup.add(solarOuterBoundary);
+
+        const SS_DISK_COUNT = 2200;
+        const SS_EXT_COUNT = 2600;
+        const SS_TOTAL_PARTICLES = SS_DISK_COUNT + SS_EXT_COUNT;
+
+        const ssEnergyGeo = new THREE.BufferGeometry();
+        const ssEnergyPos = new Float32Array(SS_TOTAL_PARTICLES * 3);
+        const ssEnergyCol = new Float32Array(SS_TOTAL_PARTICLES * 3);
+        const ssParticlesData = [];
+
+        const EXT_BAND_WIDTH = 26.0;
+
+        for (let i = 0; i < SS_TOTAL_PARTICLES; i++) {
+            if (i < SS_DISK_COUNT) {
+                const gt = i / (SS_DISK_COUNT - 1);
+                sampleSpectrumColor(gt, tmpGalCol);
+                ssEnergyCol[i * 3] = tmpGalCol.r;
+                ssEnergyCol[i * 3 + 1] = tmpGalCol.g;
+                ssEnergyCol[i * 3 + 2] = tmpGalCol.b;
+
+                const baseOrbit = 6.2 + gt * (SOLAR_OUTER_R - 0.5 - 6.2);
+                const theta = Math.random() * Math.PI * 2;
+                const y = (Math.random() - 0.5) * 0.45;
+                ssEnergyPos[i * 3] = Math.cos(theta) * baseOrbit;
+                ssEnergyPos[i * 3 + 1] = y;
+                ssEnergyPos[i * 3 + 2] = Math.sin(theta) * baseOrbit;
+
+                ssParticlesData.push({
+                    isDisk: true,
+                    baseOrbit,
+                    orbit: baseOrbit,
+                    theta,
+                    y
+                });
+            } else {
+                const sIdx = i % EXT_STREAM_ORDER.length;
+                tmpGalCol.setHex(EXT_STREAM_ORDER[sIdx]);
+                ssEnergyCol[i * 3] = tmpGalCol.r;
+                ssEnergyCol[i * 3 + 1] = tmpGalCol.g;
+                ssEnergyCol[i * 3 + 2] = tmpGalCol.b;
+
+                const bandCenter = (sIdx - 2.5) * EXT_BAND_WIDTH;
+                const bandLocalOffset = (Math.random() - 0.5) * EXT_BAND_WIDTH;
+                let targetAcross = bandCenter + bandLocalOffset;
+                if (Math.abs(targetAcross) < 0.35) {
+                    targetAcross = (sIdx <= 2 ? -0.35 : 0.35);
+                }
+
+                const along = -105 + Math.random() * 210;
+                const x = along * ARM_FLOW_DIR.x + targetAcross * ARM_FLOW_PERP.x;
+                const z = along * ARM_FLOW_DIR.z + targetAcross * ARM_FLOW_PERP.z;
+                const y = (Math.random() - 0.5) * 0.8;
+
+                ssEnergyPos[i * 3] = x;
+                ssEnergyPos[i * 3 + 1] = y;
+                ssEnergyPos[i * 3 + 2] = z;
+
+                const isRedGrazer = (sIdx === 1 && bandLocalOffset > 3.5);
+
+                ssParticlesData.push({
+                    isDisk: false,
+                    streamIdx: sIdx,
+                    bandLocalOffset,
+                    targetAcross,
+                    isRedGrazer,
+                    grazePhase: Math.random() * Math.PI * 2,
+                    x,
+                    y,
+                    z,
+                    vx: UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.x,
+                    vz: UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.z
+                });
+            }
+        }
+        ssEnergyGeo.setAttribute('position', new THREE.BufferAttribute(ssEnergyPos, 3));
+        ssEnergyGeo.setAttribute('color', new THREE.BufferAttribute(ssEnergyCol, 3));
+
+        const ssEnergyMat = new THREE.PointsMaterial({
+            size: 0.022, map: starTexture, vertexColors: true,
+            transparent: true, opacity: 0.88, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const ssEnergyPoints = new THREE.Points(ssEnergyGeo, ssEnergyMat);
+        solarEnergyGroup.add(ssEnergyPoints);
+
+        // =========================================================================
+        // 3. ОКНО 2: МОДУЛЬНОЕ ЯДРО ЛАБОРАТОРИИ СТОКА (ПЛАГИННЫЙ ДВИЖОК)
+        // =========================================================================
+        const labWorldGroup = new THREE.Group();
+        labWorldGroup.visible = false;
+        scene.add(labWorldGroup);
+
+        const singleSinkGroup = new THREE.Group();
+        labWorldGroup.add(singleSinkGroup);
+
+        const labSinkRadius = 14;
+        const labSink = new THREE.Mesh(
+            new THREE.SphereGeometry(labSinkRadius, 40, 40),
+            new THREE.MeshBasicMaterial({ color: 0x000000 })
+        );
+        singleSinkGroup.add(labSink);
+
+        const labHorizon = new THREE.Mesh(
+            new THREE.RingGeometry(labSinkRadius + 0.3, labSinkRadius + 2.2, 64),
+            new THREE.MeshBasicMaterial({
+                color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending
+            })
+        );
+        labHorizon.rotation.x = Math.PI / 2;
+        singleSinkGroup.add(labHorizon);
+
+        const captureAreaRing = new THREE.Mesh(
+            new THREE.RingGeometry(35.5, 36.2, 96),
+            new THREE.MeshBasicMaterial({
+                color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending
+            })
+        );
+        captureAreaRing.rotation.x = Math.PI / 2;
+        singleSinkGroup.add(captureAreaRing);
+
+        const labSinkLabel = createLabel('Неабсолютное Ничто (Сток)');
+        labSinkLabel.position.set(0, 20, 0);
+        labSinkLabel.visible = false;
+        singleSinkGroup.add(labSinkLabel);
+
+        const BASE_STREAM_FLOW_SPEED = 45.0;
+
+        const streamColors = [
+            { name: 'Поток 1 (Красный)',     hex: 0xef4444, baseOrbit: 28, laneZ: -75, wakeZ: -38, speedFactor: 0.70 },
+            { name: 'Поток 2 (Оранжевый)',   hex: 0xf97316, baseOrbit: 40, laneZ: -45, wakeZ: -20, speedFactor: 0.82 },
+            { name: 'Поток 3 (Бирюзовый)',   hex: 0x00e5ff, baseOrbit: 52, laneZ: -15, wakeZ: -5,  speedFactor: 0.94 },
+            { name: 'Поток 4 (Зелёный)',     hex: 0x22c55e, baseOrbit: 64, laneZ: 15,  wakeZ: 5,   speedFactor: 1.06 },
+            { name: 'Поток 5 (Жёлтый)',      hex: 0xfacc15, baseOrbit: 76, laneZ: 45,  wakeZ: 20,  speedFactor: 1.18 },
+            { name: 'Поток 6 (Фиолетовый)',  hex: 0xa855f7, baseOrbit: 88, laneZ: 75,  wakeZ: 38,  speedFactor: 1.30 }
+        ];
+        const STREAM_COUNT = streamColors.length;
+
+        function sampleGradientColor(t, targetColor) {
+            return sampleSpectrumColor(t, targetColor);
+        }
+
+        const LAB_PARTICLES = 3600;
+        const labGeo = new THREE.BufferGeometry();
+        const labPos = new Float32Array(LAB_PARTICLES * 3);
+        const labCol = new Float32Array(LAB_PARTICLES * 3);
+        const labParticlesData = [];
+
+        function applyDiscreteStreamColors() {
+            const colArr = labGeo.attributes.color.array;
+            const tmpColor = new THREE.Color();
+            for (let i = 0; i < LAB_PARTICLES; i++) {
+                tmpColor.setHex(streamColors[labParticlesData[i].streamIdx].hex);
+                colArr[i * 3] = tmpColor.r; colArr[i * 3 + 1] = tmpColor.g; colArr[i * 3 + 2] = tmpColor.b;
+            }
+            labGeo.attributes.color.needsUpdate = true;
+        }
+
+        function applyContinuousGradientColors() {
+            const colArr = labGeo.attributes.color.array;
+            const tmpColor = new THREE.Color();
+            for (let i = 0; i < LAB_PARTICLES; i++) {
+                sampleGradientColor(labParticlesData[i].gradientT, tmpColor);
+                colArr[i * 3] = tmpColor.r; colArr[i * 3 + 1] = tmpColor.g; colArr[i * 3 + 2] = tmpColor.b;
+            }
+            labGeo.attributes.color.needsUpdate = true;
+        }
+
+        for (let i = 0; i < LAB_PARTICLES; i++) {
+            const streamIdx = i % STREAM_COUNT;
+            const gradientT = i / (LAB_PARTICLES - 1);
+            const c = new THREE.Color(streamColors[streamIdx].hex);
+            labCol[i * 3] = c.r; labCol[i * 3 + 1] = c.g; labCol[i * 3 + 2] = c.b;
+            labParticlesData.push({
+                streamIdx, gradientT, magneticOrbit: 24 + gradientT * 68,
+                x: 0, y: 0, z: 0, vx: 0, vz: 0, r: 0, theta: 0,
+                laneOffset: (Math.random() - 0.5) * 26,
+                radialOffset: (Math.random() - 0.5) * 4.0,
+                phase: Math.random(),
+                captured: false, passesThrough: false, passthroughDecided: false, decidedSinkId: null
+            });
+        }
+        labGeo.setAttribute('position', new THREE.BufferAttribute(labPos, 3));
+        labGeo.setAttribute('color', new THREE.BufferAttribute(labCol, 3));
+
+        const labPoints = new THREE.Points(
+            labGeo,
+            new THREE.PointsMaterial({
+                size: 3.0, map: starTexture, vertexColors: true,
+                transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending
+            })
+        );
+        labWorldGroup.add(labPoints);
+
+        // Полярные выбросы (джеты)
+        const LAB_JET_COUNT = 500;
+        const labJetGeo = new THREE.BufferGeometry();
+        const labJetPos = new Float32Array(LAB_JET_COUNT * 3);
+        const labJetData = [];
+        for (let i = 0; i < LAB_JET_COUNT; i++) {
+            labJetData.push({
+                dir: i % 2 === 0 ? 1 : -1, progress: Math.random(),
+                angle: Math.random() * Math.PI * 2, speed: 0.8 + Math.random() * 0.7
+            });
+        }
+        labJetGeo.setAttribute('position', new THREE.BufferAttribute(labJetPos, 3));
+        const labJetMat = new THREE.PointsMaterial({
+            size: 4.5, map: starTexture, color: 0xffffff,
+            transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+        });
+        const labJetPoints = new THREE.Points(labJetGeo, labJetMat);
+        labWorldGroup.add(labJetPoints);
+
+        const labCtx = {
+            THREE, scene, camera, controls, labWorldGroup, singleSinkGroup,
+            captureAreaRing, labSinkRadius, streamColors, BASE_STREAM_FLOW_SPEED,
+            STREAM_COUNT, LAB_PARTICLES, particles: labParticlesData,
+            posAttr: labGeo.attributes.position, colorAttr: labGeo.attributes.color,
+            starTexture, createLabel, createPlanetSurfaceTexture,
+            sampleGradientColor, applyDiscreteStreamColors, applyContinuousGradientColors,
+            spawnTransitParticle(p, initialX = null) {
+                const sc = streamColors[p.streamIdx];
+                p.x = initialX !== null ? initialX : -210 - Math.random() * 25;
+                p.z = sc.laneZ + p.laneOffset;
+                p.y = (Math.random() - 0.5) * 2.5;
+                p.vx = BASE_STREAM_FLOW_SPEED * sc.speedFactor;
+                p.vz = 0;
+                p.captured = false;
+                p.passthroughDecided = false;
+                p.passesThrough = false;
+                p.decidedSinkId = null;
+            },
+            setTankStatus(text) { document.getElementById('tank-status').textContent = text; },
+            setVerdict(className, html) {
+                const el = document.getElementById('lab-verdict');
+                el.className = 'verdict-box' + (className ? ' ' + className : '');
+                el.innerHTML = html;
+            },
+            setHint(html) { document.getElementById('lab-hint').innerHTML = html; },
+            getTankFill() { return tankFill; },
+            setTankFill(v) { tankFill = THREE.MathUtils.clamp(v, 0, 100); },
+            refreshCapacityLabel() { updateCapacityDisplay(); },
+            jetOrigin: new THREE.Vector3(0, 0, 0),
+            flowSpeed: 1.0,
+            tankCapacityScale: 10.0
+        };
+
+        let tankFill = 0;
+        let jetBurstTimer = 0;
+        const LAB_MODELS = [];
+        let activeLabModel = null;
+
+        function updateCapacityDisplay() {
+            const divisor = (activeLabModel && activeLabModel.capacityDivisor) ? activeLabModel.capacityDivisor : 1;
+            const effCap = labCtx.tankCapacityScale / divisor;
+            if (divisor > 1) {
+                document.getElementById('capacity-value').textContent =
+                    `${effCap.toFixed(1)}× (в ${divisor}× меньше)`;
+            } else {
+                let label = 'мин. 10×';
+                if (labCtx.tankCapacityScale >= 45) label = 'гигантский';
+                else if (labCtx.tankCapacityScale >= 25) label = 'крупный';
+                document.getElementById('capacity-value').textContent = `${labCtx.tankCapacityScale.toFixed(0)}× (${label})`;
+            }
+        }
+
+        function resetTankAndJets() {
+            tankFill = 0;
+            jetBurstTimer = 0;
+            labJetMat.opacity = 0;
+            document.getElementById('jet-alert').style.display = 'none';
+            labCtx.jetOrigin.set(0, 0, 0);
+        }
+
+        function activateLabModel(modelId) {
+            const nextModel = LAB_MODELS.find(m => m.id === modelId);
+            if (!nextModel) return;
+            if (activeLabModel && activeLabModel.onExit) activeLabModel.onExit(labCtx);
+
+            activeLabModel = nextModel;
+            resetTankAndJets();
+            updateCapacityDisplay();
+
+            document.querySelectorAll('#lab-models-buttons button').forEach(btn => {
+                btn.classList.toggle('active-choice', btn.dataset.modelId === modelId);
+            });
+
+            const showSingle = nextModel.showSingleSink !== false;
+            singleSinkGroup.visible = showSingle;
+            captureAreaRing.visible = Boolean(nextModel.showCaptureArea);
+            labSinkLabel.visible = (currentAppMode === 'lab' && showSingle);
+
+            const customUiContainer = document.getElementById('lab-custom-ui');
+            customUiContainer.innerHTML = '';
+            if (nextModel.onEnter) nextModel.onEnter(labCtx, customUiContainer);
+        }
+
+        window.registerLabModel = function(modelDef) {
+            LAB_MODELS.push(modelDef);
+            const btnContainer = document.getElementById('lab-models-buttons');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.modelId = modelDef.id;
+            btn.textContent = modelDef.buttonText;
+            if (modelDef.buttonClass) btn.className = modelDef.buttonClass;
+            btn.addEventListener('click', () => activateLabModel(modelDef.id));
+            btnContainer.appendChild(btn);
+        };
+
+        document.getElementById('lab-speed-slider').addEventListener('input', (e) => {
+            labCtx.flowSpeed = parseFloat(e.target.value);
+            document.getElementById('lab-speed-value').textContent =
+                labCtx.flowSpeed === 0 ? '0× (пауза)' : `${labCtx.flowSpeed.toFixed(1)}×`;
+        });
+
+        document.getElementById('capacity-slider').addEventListener('input', (e) => {
+            labCtx.tankCapacityScale = parseFloat(e.target.value);
+            updateCapacityDisplay();
+        });
+
+        document.getElementById('lab-btn-reset').addEventListener('click', () => {
+            if (activeLabModel) activateLabModel(activeLabModel.id);
+        });
+
+        // =========================================================================
+        // 4. ВСТРОЕННЫЕ МОДЕЛИ ЛАБОРАТОРИИ (МОДЕЛИ 1–5)
+        // =========================================================================
+        function applyRingRepulsion(p, cx, cz, ringOuterR, repelShellWidth, streamDelta) {
+            const dx = p.x - cx;
+            let dz = p.z - cz;
+            if (Math.abs(dz) < 0.05) dz = (p.laneOffset >= 0 ? 0.05 : -0.05);
+            const dist = Math.hypot(dx, dz) || 0.001;
+            const repelR = ringOuterR + repelShellWidth;
+
+            if (dist < repelR) {
+                const rx = dx / dist;
+                const rz = dz / dist;
+                const penetration = THREE.MathUtils.clamp((repelR - dist) / repelShellWidth, 0, 1);
+
+                const vRadial = p.vx * rx + p.vz * rz;
+                if (vRadial < 0) {
+                    p.vx -= 1.15 * vRadial * rx;
+                    p.vz -= 1.15 * vRadial * rz;
+                }
+
+                const repelAccel = 210.0 * penetration * penetration;
+                p.vx += rx * repelAccel * streamDelta;
+                p.vz += rz * repelAccel * streamDelta;
+
+                const minAllowedR = ringOuterR + 1.2;
+                if (dist < minAllowedR) {
+                    p.x = cx + rx * minAllowedR;
+                    p.z = cz + rz * minAllowedR;
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // --- МОДЕЛЬ 1: ТРАНЗИТ ---
+        registerLabModel({
+            id: 'transit',
+            buttonText: '🌊 Модель 1: Транзит (частичный захват)',
+            showSingleSink: true,
+            showCaptureArea: true,
+            captureAreaScale: 1.0,
+            passthroughPercent: 45,
+            onEnter(ctx, uiRoot) {
+                ctx.applyDiscreteStreamColors();
+                ctx.captureAreaRing.scale.setScalar(Math.sqrt(this.captureAreaScale));
+                ctx.setTankStatus('Градиент скорости: фиолетовый (1.30×) → красный (0.70×)');
+                ctx.setVerdict('', `
+                    <strong>🌊 Градиент скоростей (фиолетовый → красный):</strong>
+                    Часть потоков из <b>площади сбора</b> проходит насквозь, остальное захватывается стоком и наполняет «бак» Ничего.
+                `);
+                ctx.setHint('🖱️ ЛКМ — осмотр 6 потоков под любым углом<br>🖱️ Колесо — приблизить горловину стока');
+
+                uiRoot.innerHTML = `
+                    <div class="speed-control">
+                        <div class="speed-header">
+                            <span>📡 Площадь сбора (радиус захвата):</span>
+                            <span id="m1-cap-val" class="val-badge">${this.captureAreaScale.toFixed(1)}×</span>
+                        </div>
+                        <input type="range" id="m1-cap-slider" min="0.4" max="2.2" step="0.1" value="${this.captureAreaScale}">
+                    </div>
+                    <div class="speed-control">
+                        <div class="speed-header">
+                            <span>🕳️ Прохождение насквозь (% транзита):</span>
+                            <span id="m1-pass-val" class="val-badge">${this.passthroughPercent}%</span>
+                        </div>
+                        <input type="range" id="m1-pass-slider" min="0" max="95" step="5" value="${this.passthroughPercent}">
+                    </div>
+                `;
+                uiRoot.querySelector('#m1-cap-slider').addEventListener('input', (e) => {
+                    this.captureAreaScale = parseFloat(e.target.value);
+                    uiRoot.querySelector('#m1-cap-val').textContent = `${this.captureAreaScale.toFixed(1)}×`;
+                    ctx.captureAreaRing.scale.setScalar(Math.sqrt(this.captureAreaScale));
+                });
+                uiRoot.querySelector('#m1-pass-slider').addEventListener('input', (e) => {
+                    this.passthroughPercent = parseInt(e.target.value, 10);
+                    uiRoot.querySelector('#m1-pass-val').textContent = `${this.passthroughPercent}%`;
+                });
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    ctx.spawnTransitParticle(p, -210 + p.phase * 430);
+                }
+            },
+            update(ctx, dt, labDelta) {
+                if (labDelta <= 0) return 0;
+                const posArr = ctx.posAttr.array;
+                const captureRadius = 36.0 * Math.sqrt(this.captureAreaScale);
+                let absorbed = 0;
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    const sc = ctx.streamColors[p.streamIdx];
+                    const streamDelta = labDelta * sc.speedFactor;
+                    const dx = -p.x, dz = -p.z;
+                    const dist = Math.hypot(dx, dz);
+                    const safeDist = Math.max(dist, ctx.labSinkRadius * 0.85);
+
+                    if (dist < captureRadius && !p.passthroughDecided) {
+                        p.passthroughDecided = true;
+                        p.passesThrough = (Math.random() * 100) < this.passthroughPercent;
+                    }
+
+                    if (dist < captureRadius && !p.passesThrough) {
+                        p.captured = true;
+                        const rx = dx / safeDist, rz = dz / safeDist;
+                        const pullStr = (10500 * this.captureAreaScale) / (safeDist * safeDist + 120);
+                        const swirlStr = (5800 * this.captureAreaScale) / (safeDist * safeDist + 140);
+                        p.vx += (rx * pullStr - rz * swirlStr) * streamDelta;
+                        p.vz += (rz * pullStr + rx * swirlStr) * streamDelta;
+                        const drag = 1 - Math.min(0.92, 1.85 * streamDelta);
+                        p.vx *= drag; p.vz *= drag;
+                    } else {
+                        const radialDeflect = (3400 * Math.sqrt(this.captureAreaScale)) / (safeDist * safeDist + 320);
+                        const rz = dz / safeDist;
+                        const abeamFactor = Math.exp(-(p.x * p.x) / (2 * 45 * 45));
+                        const sideSign = p.z >= 0 ? 1 : -1;
+                        const obstaclePush = (dist < ctx.labSinkRadius * 2.1) ? sideSign * 48.0 * abeamFactor : 0;
+
+                        p.vx += (45.0 * sc.speedFactor - p.vx) * 1.6 * labDelta;
+                        p.vz += (rz * radialDeflect + obstaclePush) * streamDelta;
+
+                        const bendRatio = 0.5 + 0.5 * Math.tanh(p.x / 42.0);
+                        const currentTargetZ = THREE.MathUtils.lerp(sc.laneZ, sc.wakeZ, bendRatio)
+                            + p.laneOffset * THREE.MathUtils.lerp(1.0, 0.52, bendRatio);
+                        p.vz += ((currentTargetZ - p.z) * 2.6 * sc.speedFactor - p.vz) * 3.0 * labDelta;
+                    }
+
+                    p.x += p.vx * labDelta;
+                    p.z += p.vz * labDelta;
+
+                    if (dist <= ctx.labSinkRadius && !p.passesThrough) {
+                        absorbed++;
+                        ctx.spawnTransitParticle(p);
+                    } else if (p.x > 225 || Math.abs(p.z) > 175) {
+                        ctx.spawnTransitParticle(p);
+                    }
+
+                    posArr[i * 3] = p.x; posArr[i * 3 + 1] = p.y; posArr[i * 3 + 2] = p.z;
+                }
+                ctx.posAttr.needsUpdate = true;
+                return absorbed;
+            }
+        });
+
+        // --- МОДЕЛЬ 2: ГРАДИЕНТНЫЕ КОЛЬЦА + ОТТАЛКИВАНИЕ И ОГИБАНИЕ ПОТОКАМИ ---
+        registerLabModel({
+            id: 'gradient_rings',
+            buttonText: '🧲 Модель 2: Колечный тип (отталкивание потоков)',
+            showSingleSink: true,
+            ringCount: 2200,
+            ringOuterR: 66,
+            onEnter(ctx) {
+                const colArr = ctx.colorAttr.array;
+                const tmpC = new THREE.Color();
+
+                ctx.setTankStatus('Колечный тип: потоки отталкиваются и огибают кольца (0.0%)');
+                ctx.setVerdict('magnetic', `
+                    <strong>🧲 Модель 2: Колечный тип с отталкиванием потоков</strong>
+                    Внутренние кольца с плавным перетеканием цветов удерживаются вокруг центра и <b>ничего не затягивают</b>. Проходящие мимо внешние потоки <b>отталкиваются</b> от границы колец и плавно <b>огибают</b> их.
+                `);
+                ctx.setHint('🖱️ ЛКМ — осмотр огибания колец потоками<br>🖱️ Колесо — приблизить границу отталкивания');
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    if (i < this.ringCount) {
+                        p.isRingCore = true;
+                        const gt = i / (this.ringCount - 1);
+                        p.gradientT = gt;
+                        p.magneticOrbit = 20 + gt * (this.ringOuterR - 20);
+                        p.r = p.magneticOrbit + (Math.random() - 0.5) * 1.2;
+                        p.theta = Math.random() * Math.PI * 2;
+                        p.y = (Math.random() - 0.5) * 1.6;
+                        ctx.sampleGradientColor(gt, tmpC);
+                        colArr[i * 3] = tmpC.r; colArr[i * 3 + 1] = tmpC.g; colArr[i * 3 + 2] = tmpC.b;
+                    } else {
+                        p.isRingCore = false;
+                        const sc = ctx.streamColors[p.streamIdx];
+                        ctx.spawnTransitParticle(p, -210 + Math.random() * 430);
+                        p.z = sc.laneZ * 1.35 + p.laneOffset;
+                        tmpC.setHex(sc.hex);
+                        colArr[i * 3] = tmpC.r; colArr[i * 3 + 1] = tmpC.g; colArr[i * 3 + 2] = tmpC.b;
+                    }
+                }
+                ctx.colorAttr.needsUpdate = true;
+            },
+            update(ctx, dt, labDelta) {
+                if (labDelta <= 0) return 0;
+                const posArr = ctx.posAttr.array;
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    if (p.isRingCore) {
+                        const contSpeed = THREE.MathUtils.lerp(0.70, 1.30, p.gradientT);
+                        const omega = (18.0 * contSpeed) / Math.pow(Math.max(p.r, ctx.labSinkRadius), 1.15);
+                        p.theta += omega * labDelta;
+                        p.r += (p.magneticOrbit - p.r) * 3.0 * labDelta;
+
+                        posArr[i * 3] = Math.cos(p.theta) * p.r;
+                        posArr[i * 3 + 1] = p.y;
+                        posArr[i * 3 + 2] = Math.sin(p.theta) * p.r;
+                    } else {
+                        const sc = ctx.streamColors[p.streamIdx];
+                        const streamDelta = labDelta * sc.speedFactor;
+
+                        applyRingRepulsion(p, 0, 0, this.ringOuterR, 18.0, streamDelta);
+
+                        const baseVx = 45.0 * sc.speedFactor;
+                        p.vx += (baseVx - p.vx) * 1.6 * labDelta;
+                        const targetZ = sc.laneZ * 1.35 + p.laneOffset;
+                        p.vz += ((targetZ - p.z) * 2.1 * sc.speedFactor - p.vz) * 2.8 * labDelta;
+
+                        p.x += p.vx * labDelta;
+                        p.z += p.vz * labDelta;
+
+                        if (p.x > 225 || Math.abs(p.z) > 180) {
+                            ctx.spawnTransitParticle(p);
+                            p.z = sc.laneZ * 1.35 + p.laneOffset;
+                        }
+                        posArr[i * 3] = p.x; posArr[i * 3 + 1] = p.y; posArr[i * 3 + 2] = p.z;
+                    }
+                }
+                ctx.posAttr.needsUpdate = true;
+                return 0;
+            }
+        });
+
+        // --- МОДЕЛЬ 3: РЕДАКТОР (ВОДОВОРОТНЫЕ И КОЛЕЧНЫЕ ОБЪЕКТЫ НА ПОТОКАХ) ---
+        registerLabModel({
+            id: 'editor',
+            buttonText: '🛠️ Модель 3: Редактор (водоворотные и колечные)',
+            buttonClass: 'purple-btn',
+            showSingleSink: false,
+            passthroughPercent: 45,
+            sinksGroup: null,
+            sinks: [],
+            selectedId: null,
+            tool: 'select',
+            isDragging: false,
+            nextUid: 1,
+            groundPlane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+            onEnter(ctx, uiRoot) {
+                ctx.applyDiscreteStreamColors();
+                if (!this.sinksGroup) this.sinksGroup = new THREE.Group();
+                ctx.labWorldGroup.add(this.sinksGroup);
+
+                ctx.setTankStatus('Конструктор: водоворотные затягивают, колечные отталкивают');
+                ctx.setVerdict('magnetic', `
+                    <strong>🛠️ Редактор объектов на потоках:</strong>
+                    <b>🌀 Водоворотный (чёрная дыра):</b> затягивает потоки в спираль и наполняет бак.<br>
+                    <b>🧲 Колечный (звезда / планета):</b> имеет градиентные кольца, <b>отталкивает</b> потоки и заставляет их огибать себя.
+                `);
+                ctx.setHint('🖱️ Клик по полю — поставить объект (в режиме «+»)<br>🖱️ Клик / перетаскивание — выбрать и изменить размер');
+
+                uiRoot.innerHTML = `
+                    <div class="speed-control">
+                        <div class="speed-header">
+                            <span>🕳️ Прохождение насквозь (для водоворотных):</span>
+                            <span id="m5-pass-val" class="val-badge">${this.passthroughPercent}%</span>
+                        </div>
+                        <input type="range" id="m5-pass-slider" min="0" max="95" step="5" value="${this.passthroughPercent}">
+                    </div>
+                    <div class="model-subpanel purple">
+                        <div class="subpanel-title">
+                            <span>🛠️ Конструктор объектов</span>
+                            <span id="m5-count" class="val-badge">Объектов: 0</span>
+                        </div>
+                        <div class="tool-grid">
+                            <button type="button" id="m5-tool-select" class="active-choice full-span">👆 Выбор / Перемещение</button>
+                            <button type="button" id="m5-tool-pull">+ 🌀 Водоворотный</button>
+                            <button type="button" id="m5-tool-mag">+ 🧲 Колечный</button>
+                        </div>
+                        <div class="speed-control" style="margin-bottom:4px;">
+                            <div class="speed-header">
+                                <span id="m5-sel-label">📐 Размер объекта:</span>
+                                <span id="m5-size-val" class="val-badge">1.0×</span>
+                            </div>
+                            <input type="range" id="m5-size-slider" min="0.4" max="2.6" step="0.1" value="1.0">
+                        </div>
+                        <div class="editor-actions-row">
+                            <button type="button" id="m5-del-btn" class="danger-btn">🗑️ Удалить</button>
+                            <button type="button" id="m5-clear-btn">🧹 Очистить все</button>
+                        </div>
+                    </div>
+                `;
+
+                this._ui = uiRoot;
+                uiRoot.querySelector('#m5-pass-slider').addEventListener('input', (e) => {
+                    this.passthroughPercent = parseInt(e.target.value, 10);
+                    uiRoot.querySelector('#m5-pass-val').textContent = `${this.passthroughPercent}%`;
+                });
+                uiRoot.querySelector('#m5-tool-select').addEventListener('click', () => this.setTool('select'));
+                uiRoot.querySelector('#m5-tool-pull').addEventListener('click', () => this.setTool('add_pull'));
+                uiRoot.querySelector('#m5-tool-mag').addEventListener('click', () => this.setTool('add_mag'));
+                uiRoot.querySelector('#m5-size-slider').addEventListener('input', (e) => {
+                    const sel = this.sinks.find(s => s.id === this.selectedId);
+                    if (!sel) return;
+                    const val = parseFloat(e.target.value);
+                    this.updateSinkScale(ctx, sel, val);
+                    uiRoot.querySelector('#m5-size-val').textContent = `${val.toFixed(1)}×`;
+                });
+                uiRoot.querySelector('#m5-del-btn').addEventListener('click', () => {
+                    if (this.selectedId !== null) this.removeSink(this.selectedId);
+                });
+                uiRoot.querySelector('#m5-clear-btn').addEventListener('click', () => {
+                    while (this.sinks.length > 0) this.removeSink(this.sinks[0].id);
+                });
+
+                if (this.sinks.length === 0) {
+                    this.addSink(ctx, 'magnetic', -55, -18, 0.9);
+                    this.addSink(ctx, 'pull', 60, 22, 1.0);
+                } else {
+                    this.selectSink(this.selectedId);
+                }
+                this.setTool('select');
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    ctx.spawnTransitParticle(p, -210 + p.phase * 430);
+                }
+            },
+            onExit(ctx) {
+                this.isDragging = false;
+                ctx.controls.enabled = true;
+                if (this.sinksGroup) ctx.labWorldGroup.remove(this.sinksGroup);
+            },
+            setTool(t) {
+                this.tool = t;
+                if (!this._ui) return;
+                this._ui.querySelector('#m5-tool-select').classList.toggle('active-choice', t === 'select');
+                this._ui.querySelector('#m5-tool-pull').classList.toggle('active-choice', t === 'add_pull');
+                this._ui.querySelector('#m5-tool-mag').classList.toggle('active-choice', t === 'add_mag');
+            },
+            addSink(ctx, type, x, z, size = 1.0) {
+                const sinkObj = { id: this.nextUid++, type, x, z, size };
+                const group = new THREE.Group();
+                group.position.set(x, 0, z);
+                const isPull = (type === 'pull');
+                const coreR = ctx.labSinkRadius * size;
+
+                const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+                coreMesh.scale.setScalar(coreR);
+                group.add(coreMesh);
+
+                const horizonMesh = new THREE.Mesh(
+                    new THREE.RingGeometry(1.02, 1.16, 64),
+                    new THREE.MeshBasicMaterial({ color: isPull ? 0x00e5ff : 0xa855f7, side: THREE.DoubleSide, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
+                );
+                horizonMesh.rotation.x = Math.PI / 2;
+                horizonMesh.scale.setScalar(coreR);
+                group.add(horizonMesh);
+
+                if (isPull) {
+                    const capRing = new THREE.Mesh(
+                        new THREE.RingGeometry(2.52, 2.58, 72),
+                        new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending })
+                    );
+                    capRing.rotation.x = Math.PI / 2;
+                    capRing.scale.setScalar(coreR);
+                    group.add(capRing);
+                    sinkObj.captureRing = capRing;
+                } else {
+                    const count = 800;
+                    const rGeo = new THREE.BufferGeometry();
+                    const rPos = new Float32Array(count * 3);
+                    const rCol = new Float32Array(count * 3);
+                    const rData = [];
+                    const tmpC = new THREE.Color();
+                    for (let k = 0; k < count; k++) {
+                        const gt = k / (count - 1);
+                        ctx.sampleGradientColor(gt, tmpC);
+                        rCol[k * 3] = tmpC.r; rCol[k * 3 + 1] = tmpC.g; rCol[k * 3 + 2] = tmpC.b;
+                        const normOrbit = 1.45 + gt * 2.55;
+                        const theta = Math.random() * Math.PI * 2;
+                        rData.push({ gradientT: gt, normOrbit, theta });
+                        rPos[k * 3] = Math.cos(theta) * normOrbit * coreR;
+                        rPos[k * 3 + 1] = (Math.random() - 0.5) * 1.4;
+                        rPos[k * 3 + 2] = Math.sin(theta) * normOrbit * coreR;
+                    }
+                    rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+                    rGeo.setAttribute('color', new THREE.BufferAttribute(rCol, 3));
+                    const ringPoints = new THREE.Points(rGeo, new THREE.PointsMaterial({
+                        size: 2.6, map: ctx.starTexture, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending
+                    }));
+                    group.add(ringPoints);
+                    sinkObj.ringPoints = ringPoints;
+                    sinkObj.ringData = rData;
+                }
+
+                const selectHalo = new THREE.Mesh(
+                    new THREE.RingGeometry(1.22, 1.32, 48),
+                    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+                );
+                selectHalo.rotation.x = Math.PI / 2;
+                selectHalo.scale.setScalar(coreR);
+                group.add(selectHalo);
+
+                const hitMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
+                hitMesh.rotation.x = Math.PI / 2;
+                hitMesh.scale.setScalar(isPull ? coreR * 2.5 : coreR * 4.0);
+                hitMesh.userData = { editorSinkId: sinkObj.id };
+                group.add(hitMesh);
+
+                Object.assign(sinkObj, { group, coreMesh, horizonMesh, selectHalo, hitMesh });
+                this.sinksGroup.add(group);
+                this.sinks.push(sinkObj);
+                this.selectSink(sinkObj.id);
+            },
+            updateSinkScale(ctx, sinkObj, newSize) {
+                sinkObj.size = THREE.MathUtils.clamp(newSize, 0.4, 2.6);
+                const coreR = ctx.labSinkRadius * sinkObj.size;
+                sinkObj.coreMesh.scale.setScalar(coreR);
+                sinkObj.horizonMesh.scale.setScalar(coreR);
+                sinkObj.selectHalo.scale.setScalar(coreR);
+                if (sinkObj.captureRing) sinkObj.captureRing.scale.setScalar(coreR);
+                sinkObj.hitMesh.scale.setScalar(sinkObj.type === 'pull' ? coreR * 2.5 : coreR * 4.0);
+            },
+            selectSink(id) {
+                this.selectedId = id;
+                this.sinks.forEach(s => { s.selectHalo.visible = (s.id === id); });
+                if (!this._ui) return;
+                const sel = this.sinks.find(s => s.id === id);
+                const slider = this._ui.querySelector('#m5-size-slider');
+                const valEl = this._ui.querySelector('#m5-size-val');
+                const lblEl = this._ui.querySelector('#m5-sel-label');
+                const delBtn = this._ui.querySelector('#m5-del-btn');
+                if (sel) {
+                    slider.disabled = false; slider.value = sel.size;
+                    valEl.textContent = `${sel.size.toFixed(1)}×`;
+                    lblEl.textContent = sel.type === 'pull' ? `📐 Размер (🌀 Водоворот #${sel.id}):` : `📐 Размер (🧲 Колечный #${sel.id}):`;
+                    delBtn.disabled = false;
+                } else {
+                    slider.disabled = true; valEl.textContent = '—';
+                    lblEl.textContent = '📐 Выберите объект на поле:';
+                    delBtn.disabled = true;
+                }
+                this._ui.querySelector('#m5-count').textContent = `Объектов: ${this.sinks.length}`;
+            },
+            removeSink(id) {
+                const idx = this.sinks.findIndex(s => s.id === id);
+                if (idx === -1) return;
+                this.sinksGroup.remove(this.sinks[idx].group);
+                this.sinks.splice(idx, 1);
+                this.selectSink(this.sinks.length > 0 ? this.sinks[this.sinks.length - 1].id : null);
+            },
+            onPointerDown(ctx, raycaster) {
+                if (this.tool === 'select') {
+                    const hits = raycaster.intersectObjects(this.sinks.map(s => s.hitMesh), false);
+                    if (hits.length > 0) {
+                        this.selectSink(hits[0].object.userData.editorSinkId);
+                        this.isDragging = true;
+                        ctx.controls.enabled = false;
+                    }
+                } else {
+                    const pt = new THREE.Vector3();
+                    if (raycaster.ray.intersectPlane(this.groundPlane, pt)) {
+                        this.addSink(ctx, this.tool === 'add_pull' ? 'pull' : 'magnetic', THREE.MathUtils.clamp(pt.x, -170, 170), THREE.MathUtils.clamp(pt.z, -115, 115), 1.0);
+                        this.setTool('select');
+                        this.isDragging = true;
+                        ctx.controls.enabled = false;
+                    }
+                }
+            },
+            onPointerMove(ctx, raycaster) {
+                if (!this.isDragging || this.selectedId === null) return;
+                const pt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(this.groundPlane, pt)) {
+                    const sel = this.sinks.find(s => s.id === this.selectedId);
+                    if (sel) {
+                        sel.x = THREE.MathUtils.clamp(pt.x, -175, 175);
+                        sel.z = THREE.MathUtils.clamp(pt.z, -120, 120);
+                        sel.group.position.set(sel.x, 0, sel.z);
+                    }
+                }
+            },
+            onPointerUp(ctx) {
+                if (this.isDragging) {
+                    this.isDragging = false;
+                    ctx.controls.enabled = true;
+                    return true;
+                }
+                return false;
+            },
+            update(ctx, dt, labDelta) {
+                if (labDelta <= 0) return 0;
+                const posArr = ctx.posAttr.array;
+                let absorbed = 0;
+
+                this.sinks.forEach(s => {
+                    if (s.type === 'magnetic' && s.ringPoints) {
+                        const coreR = ctx.labSinkRadius * s.size;
+                        const rArr = s.ringPoints.geometry.attributes.position.array;
+                        for (let k = 0; k < s.ringData.length; k++) {
+                            const rd = s.ringData[k];
+                            const r = rd.normOrbit * coreR;
+                            const contSpeed = THREE.MathUtils.lerp(0.70, 1.30, rd.gradientT);
+                            rd.theta += ((18.0 * contSpeed) / Math.pow(Math.max(r, ctx.labSinkRadius * 0.6), 1.15)) * labDelta;
+                            rArr[k * 3] = Math.cos(rd.theta) * r;
+                            rArr[k * 3 + 2] = Math.sin(rd.theta) * r;
+                        }
+                        s.ringPoints.geometry.attributes.position.needsUpdate = true;
+                    }
+                });
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    const sc = ctx.streamColors[p.streamIdx];
+                    const streamDelta = labDelta * sc.speedFactor;
+                    let absorbedBySink = null, inPullCapture = false;
+
+                    for (let sIdx = 0; sIdx < this.sinks.length; sIdx++) {
+                        const s = this.sinks[sIdx];
+                        const dx = s.x - p.x, dz = s.z - p.z;
+                        const dist = Math.hypot(dx, dz);
+                        const coreR = ctx.labSinkRadius * s.size;
+                        const safeDist = Math.max(dist, coreR * 0.85);
+
+                        if (s.type === 'pull') {
+                            if (dist < 36.0 * s.size) {
+                                if (p.decidedSinkId !== s.id) {
+                                    p.decidedSinkId = s.id;
+                                    p.passesThrough = (Math.random() * 100) < this.passthroughPercent;
+                                }
+                                if (!p.passesThrough) {
+                                    inPullCapture = true;
+                                    const rx = dx / safeDist, rz = dz / safeDist;
+                                    const sq = s.size * s.size;
+                                    const pullStr = (10500 * sq) / (safeDist * safeDist + 120 * sq);
+                                    const swirlStr = (5800 * sq) / (safeDist * safeDist + 140 * sq);
+                                    p.vx += (rx * pullStr - rz * swirlStr) * streamDelta;
+                                    p.vz += (rz * pullStr + rx * swirlStr) * streamDelta;
+                                    const drag = 1 - Math.min(0.92, 1.85 * streamDelta);
+                                    p.vx *= drag; p.vz *= drag;
+                                    if (dist <= coreR) { absorbedBySink = s; break; }
+                                }
+                            }
+                        } else {
+                            applyRingRepulsion(p, s.x, s.z, coreR * 4.0, 14.0 * s.size, streamDelta);
+                        }
+                    }
+
+                    if (!inPullCapture) {
+                        p.vx += (45.0 * sc.speedFactor - p.vx) * 1.6 * labDelta;
+                        p.vz += ((sc.laneZ + p.laneOffset - p.z) * 2.2 * sc.speedFactor - p.vz) * 2.8 * labDelta;
+                    }
+
+                    p.x += p.vx * labDelta;
+                    p.z += p.vz * labDelta;
+
+                    if (absorbedBySink) {
+                        absorbed++;
+                        ctx.jetOrigin.set(absorbedBySink.x, 0, absorbedBySink.z);
+                        ctx.spawnTransitParticle(p);
+                    } else if (p.x > 225 || Math.abs(p.z) > 175) {
+                        ctx.spawnTransitParticle(p);
+                    }
+
+                    posArr[i * 3] = p.x; posArr[i * 3 + 1] = p.y; posArr[i * 3 + 2] = p.z;
+                }
+                ctx.posAttr.needsUpdate = true;
+                return absorbed;
+            }
+        });
+
+        // --- МОДЕЛЬ 4: ЧЁРНАЯ ДЫРА (ВОДОВОРОТНЫЙ, ЗАТЯГИВАЮЩИЙ ТИП) ---
+        registerLabModel({
+            id: 'black_hole_vortex',
+            buttonText: '🕳️ Модель 4: Чёрная дыра (водоворотный тип)',
+            buttonClass: 'danger-btn',
+            showSingleSink: true,
+            onEnter(ctx) {
+                ctx.applyContinuousGradientColors();
+                ctx.setTankStatus('Водоворотный тип: мощное затягивание и выброс джетов');
+                ctx.setVerdict('refuted', `
+                    <strong>🕳️ Чёрная дыра — единственный водоворотный, затягивающий тип:</strong>
+                    В отличие от колечных звёзд и планет, чёрная дыра не отталкивает энергию, а <b>затягивает окружающие потоки в спиральную воронку</b>, наполняет «бак» Ничего и при переполнении выбрасывает полярные джеты.
+                `);
+                ctx.setHint('🖱️ ЛКМ — наблюдение за воронкой и выбросом джетов<br>🖱️ Уменьшите ёмкость бака до 10× для частых выбросов');
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    ctx.spawnTransitParticle(p, -210 + p.phase * 420);
+                    p.z = (Math.random() - 0.5) * 190;
+                }
+            },
+            update(ctx, dt, labDelta) {
+                if (labDelta <= 0) return 0;
+                const posArr = ctx.posAttr.array;
+                let absorbed = 0;
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    const dx = -p.x, dz = -p.z;
+                    const dist = Math.hypot(dx, dz);
+                    const safeDist = Math.max(dist, ctx.labSinkRadius * 0.8);
+                    const rx = dx / safeDist, rz = dz / safeDist;
+
+                    const pull = 14000 / (safeDist * safeDist + 160);
+                    const swirl = 9200 / (safeDist * safeDist + 160);
+                    p.vx += (rx * pull - rz * swirl) * labDelta;
+                    p.vz += (rz * pull + rx * swirl) * labDelta;
+
+                    const drag = 1 - Math.min(0.9, 1.35 * labDelta);
+                    p.vx *= drag;
+                    p.vz *= drag;
+
+                    p.x += p.vx * labDelta;
+                    p.z += p.vz * labDelta;
+
+                    if (dist <= ctx.labSinkRadius) {
+                        absorbed++;
+                        ctx.jetOrigin.set(0, 0, 0);
+                        const angle = Math.random() * Math.PI * 2;
+                        const spawnR = 145 + Math.random() * 45;
+                        p.x = Math.cos(angle) * spawnR;
+                        p.z = Math.sin(angle) * spawnR;
+                        p.vx = -Math.sin(angle) * 28;
+                        p.vz = Math.cos(angle) * 28;
+                    }
+
+                    posArr[i * 3] = p.x;
+                    posArr[i * 3 + 1] = p.y;
+                    posArr[i * 3 + 2] = p.z;
+                }
+                ctx.posAttr.needsUpdate = true;
+                return absorbed;
+            }
+        });
+
+        // --- МОДЕЛЬ 5: ФОРМИРОВАНИЕ КОЛЬЦЕВОГО СТОКА ---
+        registerLabModel({
+            id: 'ring_sink_formation',
+            buttonText: '💍 Модель 5: Формирование кольцевого стока',
+            buttonClass: 'emerald-btn',
+            showSingleSink: true,
+            noJetOverflow: true,
+            capacityDivisor: 5, // Ёмкость бака в 5 раз меньше стандартной
+            ringMemberCount: 2100,
+            ringOuterR: 66,
+            ringExpansionR: 14,
+            saturationReached: false,
+            _ui: null,
+            updatePhaseUI() {
+                if (!this._ui) return;
+                const fill = labCtx.getTankFill();
+                const expandRatio = THREE.MathUtils.clamp(
+                    (this.ringExpansionR - labCtx.labSinkRadius) / (this.ringOuterR - labCtx.labSinkRadius),
+                    0,
+                    1
+                );
+                const s1 = this._ui.querySelector('#m5f-step-1');
+                const s2 = this._ui.querySelector('#m5f-step-2');
+                const s3 = this._ui.querySelector('#m5f-step-3');
+                const badge = this._ui.querySelector('#m5f-phase-badge');
+
+                if (fill < 85 && !this.saturationReached) {
+                    s1.className = 'phase-step active';
+                    s2.className = 'phase-step';
+                    s3.className = 'phase-step';
+                    badge.textContent = `Этап 1/3 (${fill.toFixed(0)}%)`;
+                } else if (!this.saturationReached) {
+                    s1.className = 'phase-step done';
+                    s2.className = 'phase-step active';
+                    s3.className = 'phase-step';
+                    badge.textContent = `Этап 2/3 (${fill.toFixed(0)}%)`;
+                } else {
+                    s1.className = 'phase-step done';
+                    s2.className = 'phase-step done';
+                    s3.className = 'phase-step active';
+                    badge.textContent = `Этап 3/3 (${Math.round(expandRatio * 100)}%)`;
+                }
+            },
+            onEnter(ctx, uiRoot) {
+                this._ui = uiRoot;
+                this.saturationReached = false;
+                this.ringExpansionR = ctx.labSinkRadius;
+
+                ctx.setTankStatus('Этап 1: стекание потоков в воронку (ёмкость в 5× меньше)');
+                ctx.setVerdict('emerald', `
+                    <strong>💍 Плавный переход стока в кольцевой формат:</strong>
+                    <b>1)</b> Сначала потоки затягиваются в сток по воронке с той же скоростью, с какой течёт поток.<br>
+                    <b>2)</b> Уменьшенная в <b>5 раз</b> ёмкость заполняется, но центральное притяжение остаётся.<br>
+                    <b>3)</b> Соседние слои энергии взаимно отталкиваются и плавно разворачиваются из воронки в устойчивые кольца.
+                `);
+                ctx.setHint('🖱️ Наблюдайте плавное перетекание воронки в кольца на скорости потока<br>🖱️ Кнопка ниже заполнит ёмкость мгновенно');
+
+                uiRoot.innerHTML = `
+                    <div class="model-subpanel emerald">
+                        <div class="subpanel-title">
+                            <span>🔄 Стадии перетекания</span>
+                            <span id="m5f-phase-badge" class="val-badge">Этап 1/3 (0%)</span>
+                        </div>
+                        <div class="phase-steps">
+                            <div id="m5f-step-1" class="phase-step active">1. Стекание энергий в сток по воронке</div>
+                            <div id="m5f-step-2" class="phase-step">2. Насыщение ёмкости (в 5× меньше), притяжение активно</div>
+                            <div id="m5f-step-3" class="phase-step">3. Взаимное отталкивание и разворот в кольца</div>
+                        </div>
+                        <button type="button" id="m5f-fill-now" class="emerald-btn" style="width:100%; text-align:center;">⚡ Заполнить ёмкость сейчас (100%)</button>
+                    </div>
+                `;
+
+                uiRoot.querySelector('#m5f-fill-now').addEventListener('click', () => {
+                    ctx.setTankFill(100);
+                    this.saturationReached = true;
+                    ctx.setTankStatus('Этап 3: ёмкость полна (100%), воронка плавно разворачивается в кольца');
+                    this.updatePhaseUI();
+                });
+
+                const colArr = ctx.colorAttr.array;
+                const tmpC = new THREE.Color();
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    if (i < this.ringMemberCount) {
+                        const gt = i / (this.ringMemberCount - 1);
+                        p.willFormRing = true;
+                        p.gradientT = gt;
+                        p.targetRingR = 20 + gt * (this.ringOuterR - 20);
+                        ctx.sampleGradientColor(gt, tmpC);
+                    } else {
+                        p.willFormRing = false;
+                        const sc = ctx.streamColors[p.streamIdx];
+                        tmpC.setHex(sc.hex);
+                    }
+                    colArr[i * 3] = tmpC.r;
+                    colArr[i * 3 + 1] = tmpC.g;
+                    colArr[i * 3 + 2] = tmpC.b;
+
+                    // Начальное состояние: потоки текут слева направо с единой скоростью потока
+                    const sc = ctx.streamColors[p.streamIdx];
+                    ctx.spawnTransitParticle(p, -210 + p.phase * 420);
+                    p.z = sc.laneZ * 1.25 + p.laneOffset;
+                }
+                ctx.colorAttr.needsUpdate = true;
+                this.updatePhaseUI();
+            },
+            update(ctx, dt, labDelta) {
+                if (labDelta <= 0) return 0;
+                const posArr = ctx.posAttr.array;
+                let absorbed = 0;
+
+                const fillRatio = ctx.getTankFill() / 100;
+                if (!this.saturationReached && fillRatio >= 0.999) {
+                    ctx.setTankFill(100);
+                    this.saturationReached = true;
+                    ctx.setTankStatus('Этап 3: ёмкость заполнена (100%), воронка перетекает в кольца');
+                }
+
+                // Плавное нарастание упругого подпора перед полным насыщением (с 70% до 100%)
+                // и расширение кольцевой границы со скоростью, согласованной со скоростью потока
+                const preSaturationBlend = THREE.MathUtils.smoothstep(fillRatio, 0.70, 1.0);
+                if (this.saturationReached || preSaturationBlend > 0) {
+                    const targetExpandR = this.saturationReached
+                        ? this.ringOuterR
+                        : THREE.MathUtils.lerp(ctx.labSinkRadius, ctx.labSinkRadius + 6.0, preSaturationBlend);
+
+                    // Скорость радиального разрастания колец согласована со скоростью течения потока
+                    const radialExpandSpeed = ctx.BASE_STREAM_FLOW_SPEED * 0.34;
+                    if (this.ringExpansionR < targetExpandR) {
+                        this.ringExpansionR = Math.min(targetExpandR, this.ringExpansionR + radialExpandSpeed * labDelta);
+                    }
+                }
+
+                const currentBarrierR = this.ringExpansionR;
+                const captureR = 88.0;
+
+                for (let i = 0; i < ctx.LAB_PARTICLES; i++) {
+                    const p = ctx.particles[i];
+                    const sc = ctx.streamColors[p.streamIdx];
+                    const dx = -p.x;
+                    const dz = -p.z;
+                    const dist = Math.hypot(dx, dz) || 0.001;
+                    const rx = dx / dist;
+                    const rz = dz / dist;
+                    // Касательный вектор против часовой стрелки
+                    const tx = -rz;
+                    const tz = rx;
+
+                    if (p.willFormRing) {
+                        // Плавный переход каждой частицы из вороночного течения в кольцевое
+                        // по мере того, как фронт расширения колец доходит до её орбиты
+                        const localRingBlend = this.saturationReached
+                            ? THREE.MathUtils.smoothstep(currentBarrierR, p.targetRingR - 12.0, p.targetRingR + 3.0)
+                            : preSaturationBlend * 0.25 * (1 - p.gradientT);
+
+                        const contSpeed = THREE.MathUtils.lerp(0.70, 1.30, p.gradientT);
+                        // Скорость в кольце равна скорости течения соответствующего потока
+                        const flowSpeed = ctx.BASE_STREAM_FLOW_SPEED * contSpeed;
+
+                        if (localRingBlend < 0.999) {
+                            // Вороночный режим: плавный переход от прямолинейного потока к спиральному стоку
+                            // с сохранением линейной скорости потока (flowSpeed)
+                            const funnelInfluence = THREE.MathUtils.smoothstep(captureR + 35.0, 26.0, dist);
+                            // Угол закручивания спирали плавно уменьшается от 0.46 рад (воронка) до 0 рад (кольцо)
+                            const inwardPitch = 0.46 * (1 - localRingBlend);
+                            const spiralDirX = tx * Math.cos(inwardPitch) + rx * Math.sin(inwardPitch);
+                            const spiralDirZ = tz * Math.cos(inwardPitch) + rz * Math.sin(inwardPitch);
+
+                            const streamDirX = 1.0;
+                            const streamDirZ = THREE.MathUtils.clamp((sc.laneZ * 0.35 - p.z) * 0.015, -0.35, 0.35);
+                            const sNorm = Math.hypot(streamDirX, streamDirZ) || 1;
+
+                            const desiredVx = THREE.MathUtils.lerp(streamDirX / sNorm, spiralDirX, funnelInfluence) * flowSpeed;
+                            const desiredVz = THREE.MathUtils.lerp(streamDirZ / sNorm, spiralDirZ, funnelInfluence) * flowSpeed;
+
+                            p.vx += (desiredVx - p.vx) * 4.5 * labDelta;
+                            p.vz += (desiredVz - p.vz) * 4.5 * labDelta;
+                        }
+
+                        if (localRingBlend > 0.001) {
+                            // Кольцевой режим: притяжение к центру уравновешивается взаимным отталкиванием соседей,
+                            // частица вращается по орбите с той же скоростью, что течёт поток
+                            const eqR = THREE.MathUtils.lerp(currentBarrierR, p.targetRingR, localRingBlend);
+                            const radialError = eqR - dist;
+                            const radialCorrectionV = THREE.MathUtils.clamp(radialError * 2.2, -flowSpeed * 0.55, flowSpeed * 0.55);
+
+                            const ringVx = tx * flowSpeed - rx * radialCorrectionV;
+                            const ringVz = tz * flowSpeed - rz * radialCorrectionV;
+
+                            p.vx = THREE.MathUtils.lerp(p.vx, ringVx, Math.min(1, localRingBlend * 5.0 * labDelta + localRingBlend * 0.18));
+                            p.vz = THREE.MathUtils.lerp(p.vz, ringVz, Math.min(1, localRingBlend * 5.0 * labDelta + localRingBlend * 0.18));
+                        }
+
+                        p.x += p.vx * labDelta;
+                        p.z += p.vz * labDelta;
+
+                        const newDist = Math.hypot(p.x, p.z) || 0.001;
+                        if (newDist <= ctx.labSinkRadius) {
+                            // Поглощение возможно только пока ёмкость не насыщена
+                            const acceptChance = this.saturationReached ? 0 : (1 - preSaturationBlend);
+                            if (Math.random() < acceptChance) {
+                                absorbed++;
+                                ctx.spawnTransitParticle(p, -210 - Math.random() * 20);
+                                p.z = sc.laneZ * 1.25 + p.laneOffset;
+                            } else {
+                                // При заполнении ёмкости центр не принимает частицу — она отталкивается на ближайший слой
+                                const minR = ctx.labSinkRadius + 1.5;
+                                p.x = (p.x / newDist) * minR;
+                                p.z = (p.z / newDist) * minR;
+                            }
+                        } else if (p.x > 225 || Math.abs(p.z) > 180) {
+                            ctx.spawnTransitParticle(p, -210 - Math.random() * 20);
+                            p.z = sc.laneZ * 1.25 + p.laneOffset;
+                        }
+                    } else {
+                        // Внешние потоки: по мере заполнения стока и роста колец
+                        // плавно переходят от втягивания в воронку к обтеканию сформированного кольца
+                        const streamDelta = labDelta * sc.speedFactor;
+                        const flowSpeed = ctx.BASE_STREAM_FLOW_SPEED * sc.speedFactor;
+                        const outerDeflectBlend = this.saturationReached
+                            ? THREE.MathUtils.smoothstep(currentBarrierR, ctx.labSinkRadius, this.ringOuterR * 0.85)
+                            : preSaturationBlend * 0.45;
+
+                        if (outerDeflectBlend < 0.95 && dist < captureR) {
+                            const pullMask = (1 - outerDeflectBlend) * THREE.MathUtils.smoothstep(captureR, 20.0, dist);
+                            const spiralVx = (tx * 0.88 + rx * 0.47) * flowSpeed;
+                            const spiralVz = (tz * 0.88 + rz * 0.47) * flowSpeed;
+                            p.vx += (spiralVx - p.vx) * 2.2 * pullMask * labDelta;
+                            p.vz += (spiralVz - p.vz) * 2.2 * pullMask * labDelta;
+                        }
+
+                        if (outerDeflectBlend > 0.02) {
+                            applyRingRepulsion(p, 0, 0, currentBarrierR, 18.0, streamDelta * outerDeflectBlend);
+                        }
+
+                        const targetZ = sc.laneZ * 1.35 + p.laneOffset;
+                        p.vx += (flowSpeed - p.vx) * (0.9 + 0.8 * outerDeflectBlend) * labDelta;
+                        p.vz += ((targetZ - p.z) * (1.2 + 1.0 * outerDeflectBlend) * sc.speedFactor - p.vz) * 2.6 * labDelta;
+
+                        p.x += p.vx * labDelta;
+                        p.z += p.vz * labDelta;
+
+                        const newDist = Math.hypot(p.x, p.z) || 0.001;
+                        if (newDist <= ctx.labSinkRadius && !this.saturationReached) {
+                            absorbed++;
+                            ctx.spawnTransitParticle(p, -210 - Math.random() * 20);
+                            p.z = sc.laneZ * 1.25 + p.laneOffset;
+                        } else if (newDist < currentBarrierR + 1.4) {
+                            p.x = (p.x / newDist) * (currentBarrierR + 1.4);
+                            p.z = (p.z / newDist) * (currentBarrierR + 1.4);
+                        }
+
+                        if (p.x > 225 || Math.abs(p.z) > 180) {
+                            ctx.spawnTransitParticle(p, -210 - Math.random() * 20);
+                            p.z = sc.laneZ * 1.35 + p.laneOffset;
+                        }
+                    }
+
+                    posArr[i * 3] = p.x;
+                    posArr[i * 3 + 1] = p.y;
+                    posArr[i * 3 + 2] = p.z;
+                }
+
+                ctx.posAttr.needsUpdate = true;
+                this.updatePhaseUI();
+                return absorbed;
+            }
+        });
+
+        // =========================================================================
+        // 5. ЗОНА ДОБАВЛЕНИЯ НОВЫХ МОДЕЛЕЙ (ВСТАВЛЯЙТЕ НОВЫЕ registerLabModel СЮДА)
+        // =========================================================================
+
+        // =========================================================================
+        // 6. СОБЫТИЯ ИНТЕРФЕЙСА, КАМЕРЫ И ЦИКЛ АНИМАЦИИ
+        // =========================================================================
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+
+        function updatePointerNDC(e) {
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            isFlying = false;
+            if (currentAppMode === 'lab' && activeLabModel && activeLabModel.onPointerDown && e.button === 0) {
+                updatePointerNDC(e);
+                raycaster.setFromCamera(pointer, camera);
+                activeLabModel.onPointerDown(labCtx, raycaster, e);
+            }
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            if (currentAppMode === 'lab' && activeLabModel && activeLabModel.onPointerMove) {
+                updatePointerNDC(e);
+                raycaster.setFromCamera(pointer, camera);
+                activeLabModel.onPointerMove(labCtx, raycaster, e);
+            }
+        });
+
+        renderer.domElement.addEventListener('wheel', () => { isFlying = false; });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            if (currentAppMode === 'lab' && activeLabModel && activeLabModel.onPointerUp) {
+                activeLabModel.onPointerUp(labCtx, e);
+            }
+        });
+
+        // Переключение между Основной моделью и Лабораторией
+        const tabMain = document.getElementById('tab-main');
+        const tabLab = document.getElementById('tab-lab');
+        const uiPanel = document.getElementById('ui-panel');
+        const labPanel = document.getElementById('lab-panel');
+        const tourCard = document.getElementById('tour-card');
+
+        function switchAppWindow(targetMode) {
+            if (currentAppMode === targetMode) return;
+            currentAppMode = targetMode;
+
+            tabMain.classList.toggle('active', targetMode === 'main');
+            tabLab.classList.toggle('active', targetMode === 'lab');
+
+            if (targetMode === 'main') {
+                mainWorldGroup.visible = true;
+                labWorldGroup.visible = false;
+                uiPanel.style.display = 'block';
+                labPanel.style.display = 'none';
+                document.getElementById('jet-alert').style.display = 'none';
+                bhLabel.visible = labelsEnabled;
+                labSinkLabel.visible = false;
+                flyToSolar();
+            } else {
+                mainWorldGroup.visible = false;
+                labWorldGroup.visible = true;
+                uiPanel.style.display = 'none';
+                labPanel.style.display = 'block';
+                tourCard.style.display = 'none';
+                bhLabel.visible = false;
+                solarLabels.forEach(l => l.visible = false);
+                moonLabels.forEach(m => m.label.visible = false);
+
+                activateLabModel(activeLabModel ? activeLabModel.id : 'transit');
+                animateCamera(new THREE.Vector3(0, 195, 165), new THREE.Vector3(0, 0, 0));
+            }
+        }
+
+        tabMain.addEventListener('click', () => switchAppWindow('main'));
+        tabLab.addEventListener('click', () => switchAppWindow('lab'));
+
+        // Управление скоростью и слоями Основного окна
+        let timeScale = 1.0;
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValueEl = document.getElementById('speed-value');
+        const speedPresetBtns = document.querySelectorAll('.speed-presets button');
+
+        function setGlobalSpeed(newSpeed) {
+            timeScale = Math.max(0, Math.min(5, Number(newSpeed)));
+            speedSlider.value = timeScale;
+            speedValueEl.textContent = timeScale === 0 ? '0× (пауза)' : `${timeScale.toFixed(2)}×`;
+            speedPresetBtns.forEach(btn => {
+                btn.classList.toggle('active', Math.abs(parseFloat(btn.dataset.speed) - timeScale) < 0.01);
+            });
+        }
+        speedSlider.addEventListener('input', (e) => setGlobalSpeed(e.target.value));
+        speedPresetBtns.forEach(btn => btn.addEventListener('click', () => setGlobalSpeed(btn.dataset.speed)));
+
+        let labelsEnabled = document.getElementById('toggle-labels').checked;
+        let energiesEnabled = document.getElementById('toggle-energies').checked;
+        let trackedPlanetObj = null;
+        const prevTrackedWorldPos = new THREE.Vector3();
+
+        document.getElementById('toggle-energies').addEventListener('change', (e) => {
+            energiesEnabled = e.target.checked;
+            solarEnergyGroup.visible = energiesEnabled;
+            galaxyEnergyGroup.visible = energiesEnabled;
+            planetEnergyRingSystems.forEach(sys => { sys.points.visible = energiesEnabled; });
+        });
+
+        document.getElementById('toggle-labels').addEventListener('change', (e) => {
+            labelsEnabled = e.target.checked;
+            labelRenderer.domElement.style.display = labelsEnabled ? 'block' : 'none';
+        });
+
+        const selectPlanet = document.getElementById('select-planet');
+        function flyToPlanet(planetName) {
+            const pObj = orbitingPlanets.find(p => p.name === planetName);
+            if (!pObj) return;
+            selectPlanet.value = planetName;
+            trackedPlanetObj = pObj;
+            scene.updateMatrixWorld(true);
+            const pos = new THREE.Vector3();
+            pObj.pivot.getWorldPosition(pos);
+            prevTrackedWorldPos.copy(pos);
+            const mult = pObj.hasRing ? 5.2 : 4.2;
+            const offset = new THREE.Vector3(pObj.size * mult, pObj.size * 2.5, pObj.size * mult).multiplyScalar(SOLAR_SCALE);
+            animateCamera(pos.clone().add(offset), pos);
+        }
+
+        function flyToSolar() {
+            trackedPlanetObj = null;
+            selectPlanet.value = '';
+            const pos = new THREE.Vector3();
+            solarSystem.getWorldPosition(pos);
+            animateCamera(pos.clone().add(new THREE.Vector3(0, 38, 92).multiplyScalar(SOLAR_SCALE)), pos);
+        }
+
+        function flyToGalaxy() {
+            trackedPlanetObj = null;
+            selectPlanet.value = '';
+            animateCamera(new THREE.Vector3(0, 1800, 1800), new THREE.Vector3(0, 0, 0));
+        }
+
+        selectPlanet.addEventListener('change', (e) => { if (e.target.value) flyToPlanet(e.target.value); });
+        document.getElementById('btn-go-planet').addEventListener('click', () => flyToPlanet(selectPlanet.value || 'Земля'));
+        document.getElementById('btn-scale-solar').addEventListener('click', flyToSolar);
+        document.getElementById('btn-scale-galaxy').addEventListener('click', flyToGalaxy);
+
+        // Пошаговый гид
+        const tourSteps = [
+            {
+                title: 'Млечный Путь и Чёрная дыра (водоворотный тип)',
+                text: 'Чёрный фон вокруг — Мир абсолютного ничего. В центре Млечного Пути (Стрелец A*) находится «неабсолютное Ничто»: оно плавно затягивает сплошные спиральные потоки вдоль рукавов и выбрасывает их полярными джетами.',
+                action: () => { flyToGalaxy(); }
+            },
+            {
+                title: 'Солнечная система между оранжевым и голубым потоками',
+                text: 'Центр Солнечной системы расположен между оранжевым и голубым внешними потоками рукава Ориона (рядом с красным проходит фиолетовый поток). При подлёте к фиолетовому кольцу потоки плавно расступаются и обтекают его.',
+                action: () => { flyToSolar(); }
+            },
+            {
+                title: 'Нептун, Тритон и касание красного потока',
+                text: 'Внутренняя кромка красного потока периодически касается внешней орбиты Нептуна, передавая обратный импульс его внешнему спутнику Тритону (поэтому Тритон вращается в обратную сторону).',
+                action: () => { flyToPlanet('Нептун'); }
+            },
+            {
+                title: 'Земля и Луна в общем строю',
+                text: 'Земля движется в своём градиентном слое солнечного диска вместе с Луной и собственным кольцом энергий. Выберите любую из 8 планет в меню слева, чтобы осмотреть её спутники.',
+                action: () => { flyToPlanet('Земля'); }
+            }
+        ];
+
+        let currentTourIdx = 0;
+        function renderTourStep(idx) {
+            currentTourIdx = idx;
+            const step = tourSteps[idx];
+            document.getElementById('tour-step-badge').textContent = `Шаг ${idx + 1} из ${tourSteps.length}`;
+            document.getElementById('tour-title').textContent = step.title;
+            document.getElementById('tour-text').textContent = step.text;
+            document.getElementById('tour-prev').disabled = (idx === 0);
+            document.getElementById('tour-next').textContent = (idx === tourSteps.length - 1) ? 'Готово ✓' : 'Далее →';
+            tourCard.style.display = 'block';
+            step.action();
+        }
+        document.getElementById('btn-tour').addEventListener('click', () => renderTourStep(0));
+        document.getElementById('tour-prev').addEventListener('click', () => { if (currentTourIdx > 0) renderTourStep(currentTourIdx - 1); });
+        document.getElementById('tour-next').addEventListener('click', () => {
+            if (currentTourIdx < tourSteps.length - 1) renderTourStep(currentTourIdx + 1);
+            else tourCard.style.display = 'none';
+        });
+        document.getElementById('tour-close').addEventListener('click', () => { tourCard.style.display = 'none'; });
+
+        // Главный цикл анимации
+        const clock = new THREE.Clock();
+        let simElapsedTime = 0;
+        const tankPercentEl = document.getElementById('tank-percent');
+        const tankBarEl = document.getElementById('tank-bar');
+        const jetAlertEl = document.getElementById('jet-alert');
+        const tmpWorldPos = new THREE.Vector3();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDelta = Math.min(clock.getDelta(), 0.1);
+            const scaledDelta = rawDelta * timeScale;
+
+            if (currentAppMode === 'main') {
+                if (scaledDelta > 0) {
+                    simElapsedTime += scaledDelta;
+
+                    orbitingPlanets.forEach(p => {
+                        p.angle += p.speed * scaledDelta;
+                        p.pivot.position.x = Math.cos(p.angle) * p.dist;
+                        p.pivot.position.z = Math.sin(p.angle) * p.dist;
+                        if (p.spinSpeed > 0) p.mesh.rotation.y += p.spinSpeed * scaledDelta;
+
+                        p.moons.forEach(m => {
+                            m.angle -= m.speed * scaledDelta;
+                            m.pivot.position.x = Math.cos(m.angle) * m.dist;
+                            m.pivot.position.z = Math.sin(m.angle) * m.dist;
+                            m.mesh.rotation.y = -m.angle;
+                        });
+                    });
+
+                    if (energiesEnabled) {
+                        planetEnergyRingSystems.forEach(sys => {
+                            const arr = sys.points.geometry.attributes.position.array;
+                            for (let k = 0; k < sys.data.length; k++) {
+                                const d = sys.data[k];
+                                d.theta -= sys.ringDir * (1.8 * sys.satSpeedNorm) * d.keplerMult * scaledDelta;
+                                arr[k * 3] = Math.cos(d.theta) * d.r;
+                                arr[k * 3 + 2] = Math.sin(d.theta) * d.r;
+                            }
+                            sys.points.geometry.attributes.position.needsUpdate = true;
+                        });
+
+                        const ssArr = ssEnergyGeo.attributes.position.array;
+                        for (let i = 0; i < SS_TOTAL_PARTICLES; i++) {
+                            const p = ssParticlesData[i];
+                            if (p.isDisk) {
+                                const omega = 4.2 / Math.pow(Math.max(p.orbit, SUN_RADIUS), 1.22);
+                                p.theta += omega * scaledDelta;
+
+                                let px = Math.cos(p.theta) * p.orbit;
+                                let pz = Math.sin(p.theta) * p.orbit;
+                                let deflected = false;
+
+                                for (let j = 0; j < orbitingPlanets.length; j++) {
+                                    const pl = orbitingPlanets[j];
+                                    const dx = px - pl.pivot.position.x;
+                                    const dz = pz - pl.pivot.position.z;
+                                    const dist = Math.hypot(dx, dz) || 0.0001;
+                                    const repelR = pl.ringOuterR + 0.85;
+
+                                    if (dist < repelR) {
+                                        deflected = true;
+                                        const rx = dx / dist;
+                                        const rz = dz / dist;
+                                        const targetDist = pl.ringOuterR + 0.12 + (dist / repelR) * 0.73;
+                                        px = pl.pivot.position.x + rx * targetDist;
+                                        pz = pl.pivot.position.z + rz * targetDist;
+                                        p.orbit = Math.hypot(px, pz);
+                                        p.theta = Math.atan2(pz, px);
+                                    }
+                                }
+
+                                if (!deflected) {
+                                    p.orbit += (p.baseOrbit - p.orbit) * 2.5 * scaledDelta;
+                                    px = Math.cos(p.theta) * p.orbit;
+                                    pz = Math.sin(p.theta) * p.orbit;
+                                }
+
+                                ssArr[i * 3] = px;
+                                ssArr[i * 3 + 2] = pz;
+                            } else {
+                                const along = p.x * ARM_FLOW_DIR.x + p.z * ARM_FLOW_DIR.z;
+                                const across = p.x * ARM_FLOW_PERP.x + p.z * ARM_FLOW_PERP.z;
+
+                                let minBarrierR = SOLAR_OUTER_R + 0.35;
+                                let repelShell = 11.0;
+                                if (p.isRedGrazer) {
+                                    const wave = Math.sin(along * 0.14 - simElapsedTime * 0.9 + p.grazePhase);
+                                    if (wave > 0.1) {
+                                        const dip = (wave - 0.1) / 0.9;
+                                        minBarrierR = SOLAR_OUTER_R - 0.85 * dip;
+                                        repelShell = 5.5;
+                                    }
+                                }
+
+                                const dist = Math.hypot(p.x, p.z) || 0.001;
+                                const repelR = minBarrierR + repelShell;
+                                const sideSign = (p.targetAcross >= 0) ? 1 : -1;
+
+                                const springMask = THREE.MathUtils.smoothstep(dist, minBarrierR, minBarrierR + 34.0);
+                                const lateralSpring = (p.targetAcross - across) * 0.42 * springMask;
+
+                                let desiredVx = UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.x + lateralSpring * ARM_FLOW_PERP.x;
+                                let desiredVz = UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.z + lateralSpring * ARM_FLOW_PERP.z;
+
+                                if (dist < repelR) {
+                                    const rx = p.x / dist;
+                                    const rz = p.z / dist;
+                                    const pen = THREE.MathUtils.clamp((repelR - dist) / repelShell, 0, 1);
+
+                                    const tx = -rz * sideSign;
+                                    const tz = rx * sideSign;
+                                    const bypassBoost = UNIFORM_STREAM_SPEED * (0.65 + 0.55 * pen);
+                                    const radialPush = UNIFORM_STREAM_SPEED * (1.85 * pen * pen);
+
+                                    desiredVx += rx * radialPush + tx * bypassBoost;
+                                    desiredVz += rz * radialPush + tz * bypassBoost;
+
+                                    const vRad = p.vx * rx + p.vz * rz;
+                                    if (vRad < 0) {
+                                        p.vx -= vRad * rx;
+                                        p.vz -= vRad * rz;
+                                    }
+
+                                    if (dist < minBarrierR) {
+                                        p.x = rx * minBarrierR;
+                                        p.z = rz * minBarrierR;
+                                    }
+                                }
+
+                                p.vx += (desiredVx - p.vx) * 4.2 * scaledDelta;
+                                p.vz += (desiredVz - p.vz) * 4.2 * scaledDelta;
+
+                                p.x += p.vx * scaledDelta;
+                                p.z += p.vz * scaledDelta;
+
+                                if (along > 112 || Math.abs(across) > 105) {
+                                    const spawnAlong = -108 - Math.random() * 10;
+                                    p.x = spawnAlong * ARM_FLOW_DIR.x + p.targetAcross * ARM_FLOW_PERP.x;
+                                    p.z = spawnAlong * ARM_FLOW_DIR.z + p.targetAcross * ARM_FLOW_PERP.z;
+                                    p.vx = UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.x;
+                                    p.vz = UNIFORM_STREAM_SPEED * ARM_FLOW_DIR.z;
+                                }
+                                ssArr[i * 3] = p.x;
+                                ssArr[i * 3 + 2] = p.z;
+                            }
+                        }
+                        ssEnergyGeo.attributes.position.needsUpdate = true;
+
+                        const gvArr = galVortexGeo.attributes.position.array;
+                        for (let i = 0; i < galVortexCount; i++) {
+                            const gv = galVortexData[i];
+                            const dr = GALAXY_RADIAL_INFALL * scaledDelta;
+                            gv.r -= dr;
+                            gv.theta -= (GALAXY_PITCH_K / Math.max(gv.r, 16)) * dr;
+
+                            if (gv.r <= 17) {
+                                gv.r = 1420 + Math.random() * 60;
+                                gv.theta = gv.armBaseAngle + GALAXY_PITCH_K * Math.log(gv.r / 220) + gv.streamLaneOffset;
+                            }
+                            gvArr[i * 3] = Math.cos(gv.theta) * gv.r;
+                            gvArr[i * 3 + 2] = Math.sin(gv.theta) * gv.r;
+                        }
+                        galVortexGeo.attributes.position.needsUpdate = true;
+
+                        const posAttr = jetGeo.attributes.position;
+                        for (let i = 0; i < jetCount; i++) {
+                            const jd = jetData[i];
+                            jd.progress = (jd.progress + scaledDelta * jd.speed) % 1;
+                            const radius = 2 + jd.progress * 22;
+                            posAttr.array[i * 3] = Math.cos(jd.angle + jd.progress * 2) * radius;
+                            posAttr.array[i * 3 + 1] = jd.dir * (15 + jd.progress * 340);
+                            posAttr.array[i * 3 + 2] = Math.sin(jd.angle + jd.progress * 2) * radius;
+                        }
+                        posAttr.needsUpdate = true;
+                    }
+
+                    if (trackedPlanetObj) {
+                        scene.updateMatrixWorld(true);
+                        const currTrackedWorldPos = new THREE.Vector3();
+                        trackedPlanetObj.pivot.getWorldPosition(currTrackedWorldPos);
+                        const planetDelta = new THREE.Vector3().subVectors(currTrackedWorldPos, prevTrackedWorldPos);
+                        camera.position.add(planetDelta);
+                        controls.target.add(planetDelta);
+                        if (isFlying) { targetCamPos.add(planetDelta); targetLookAt.add(planetDelta); }
+                        prevTrackedWorldPos.copy(currTrackedWorldPos);
+                    }
+                } else if (trackedPlanetObj) {
+                    scene.updateMatrixWorld(true);
+                    trackedPlanetObj.pivot.getWorldPosition(prevTrackedWorldPos);
+                }
+
+                const distToSolar = camera.position.distanceTo(solarSystem.position);
+                galaxyDotMat.opacity = THREE.MathUtils.smoothstep(distToSolar, 3.0, 25.0);
+
+                const galZoomFade = THREE.MathUtils.smoothstep(distToSolar, 1.5, 55.0);
+                galaxyStarMat.size = 3.8 * (0.04 + 0.96 * galZoomFade);
+                galaxyStarMat.opacity = 0.28 + 0.64 * galZoomFade;
+                h2Mat.size = 7.2 * (0.04 + 0.96 * galZoomFade);
+                h2Mat.opacity = 0.22 + 0.56 * galZoomFade;
+                galVortexMat.size = 6.2 * (0.04 + 0.96 * galZoomFade);
+                galVortexMat.opacity = 0.28 + 0.60 * galZoomFade;
+                dustMat.size = 18.0 * (0.03 + 0.97 * galZoomFade);
+                dustMat.opacity = 0.15 + 0.57 * galZoomFade;
+
+                ssEnergyMat.size = THREE.MathUtils.clamp(distToSolar * 0.022, 0.0008, 0.03);
+                planetEnergyRingSystems.forEach((sys, idx) => {
+                    const pl = orbitingPlanets[idx];
+                    sys.mat.size = THREE.MathUtils.clamp(pl.size * SOLAR_SCALE * 0.65, 0.00018, 0.008);
+                });
+
+                const showSolarLabels = labelsEnabled && distToSolar < 10.0;
+                solarLabels.forEach(lbl => { lbl.visible = showSolarLabels; });
+
+                if (!labelsEnabled || distToSolar >= 3.0) {
+                    moonLabels.forEach(m => { m.label.visible = false; });
+                } else {
+                    scene.updateMatrixWorld(true);
+                    orbitingPlanets.forEach(pl => {
+                        if (pl.moons.length === 0) return;
+                        pl.pivot.getWorldPosition(tmpWorldPos);
+                        const dPlanet = camera.position.distanceTo(tmpWorldPos);
+                        const showMoons = dPlanet < Math.max(pl.size * SOLAR_SCALE * 22, 0.015);
+                        pl.moons.forEach(m => {
+                            m.pivot.children.forEach(ch => {
+                                if (ch.isCSS2DObject) ch.visible = showMoons;
+                            });
+                        });
+                    });
+                }
+            } else {
+                const labDelta = rawDelta * labCtx.flowSpeed;
+                let absorbedThisFrame = 0;
+                if (activeLabModel && activeLabModel.update) {
+                    absorbedThisFrame = activeLabModel.update(labCtx, rawDelta, labDelta) || 0;
+                }
+
+                const capDivisor = (activeLabModel && activeLabModel.capacityDivisor) ? activeLabModel.capacityDivisor : 1;
+                const effectiveCapacity = labCtx.tankCapacityScale / capDivisor;
+
+                if (absorbedThisFrame > 0) {
+                    tankFill = Math.min(100, tankFill + (absorbedThisFrame * 0.24) / effectiveCapacity);
+                }
+                tankPercentEl.textContent = `${tankFill.toFixed(1)}%`;
+                tankBarEl.style.width = `${tankFill}%`;
+
+                if (tankFill >= 100 && !(activeLabModel && activeLabModel.noJetOverflow)) {
+                    tankFill = 0;
+                    jetBurstTimer = 2.6;
+                    labJetPoints.position.copy(labCtx.jetOrigin);
+                    jetAlertEl.style.display = 'block';
+                }
+
+                if (jetBurstTimer > 0) {
+                    jetBurstTimer -= rawDelta;
+                    labJetMat.opacity = Math.min(0.95, jetBurstTimer);
+                    const jArr = labJetGeo.attributes.position.array;
+                    for (let j = 0; j < LAB_JET_COUNT; j++) {
+                        const jd = labJetData[j];
+                        jd.progress = (jd.progress + rawDelta * jd.speed * 1.6) % 1;
+                        const jr = 1.5 + jd.progress * 14;
+                        jArr[j * 3] = Math.cos(jd.angle + jd.progress * 4) * jr;
+                        jArr[j * 3 + 1] = jd.dir * (labSinkRadius + jd.progress * 110);
+                        jArr[j * 3 + 2] = Math.sin(jd.angle + jd.progress * 4) * jr;
+                    }
+                    labJetGeo.attributes.position.needsUpdate = true;
+                    if (jetBurstTimer <= 0) {
+                        labJetMat.opacity = 0;
+                        jetAlertEl.style.display = 'none';
+                    }
+                }
+            }
+
+            if (isFlying) {
+                camera.position.lerp(targetCamPos, 0.05);
+                controls.target.lerp(targetLookAt, 0.05);
+                if (camera.position.distanceTo(targetCamPos) < 0.00005) isFlying = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
